@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>피구왕 빛나 v1.10</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100vw; height: 100dvh; overflow: hidden; background: #050814; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #f8fafc; }
+  #viewport { width: 100vw; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(circle at center, #0f172a 0%, #020617 100%); }
+  #stage { width: 920px; height: 470px; position: relative; overflow: hidden; background: #0b1120; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.85), 0 0 0 2px rgba(255,255,255,0.08); transform-origin: center center; flex-shrink: 0; }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; width: 100%; height: 100%; overflow: hidden; }
+  .screen.active { display: flex; }
+  .cv { display: block; width: 920px; height: 470px; }
+
+  /* Common UI */
+  .hdr { height: 52px; padding: 0 14px 0 56px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, rgba(15,23,42,0.96), rgba(15,23,42,0.88)); border-bottom: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+  .hdr-title { font-size: 18px; font-weight: 900; color: #fde047; letter-spacing: -0.3px; }
+  .hdr-sub { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+  .btn { border: none; border-radius: 10px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: transform 0.08s; font-family: inherit; }
+  .btn:active { transform: scale(0.95); }
+  .btn-gold { background: linear-gradient(180deg, #fde047, #f59e0b); color: #1e1b4b; padding: 8px 16px; font-size: 13px; box-shadow: 0 3px 0 #b45309; }
+  .btn-blue { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff; padding: 8px 14px; font-size: 13px; box-shadow: 0 3px 0 #075985; }
+  .btn-dark { background: rgba(30,41,59,0.9); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); padding: 7px 12px; font-size: 12px; }
+  .btn-red { background: linear-gradient(180deg, #fb7185, #e11d48); color: #fff; padding: 8px 14px; font-size: 13px; box-shadow: 0 3px 0 #9f1239; }
+
+  /* Opening */
+  .ver-badge { position: absolute; top: 12px; left: 56px; background: rgba(15,23,42,0.85); border: 1px solid rgba(253,224,71,0.6); color: #fde047; font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 999px; }
+  .open-top-r { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; }
+  .open-cta-wrap { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 12px; }
+  .open-cta { padding: 12px 34px; font-size: 19px; border-radius: 999px; background: linear-gradient(180deg, #fef08a, #f59e0b); color: #1e1b4b; font-weight: 900; border: 3px solid #fff; box-shadow: 0 6px 0 #b45309, 0 12px 28px rgba(0,0,0,0.6); animation: pulseBtn 1.5s infinite; cursor: pointer; }
+  .open-cta.sub { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff; box-shadow: 0 6px 0 #075985, 0 12px 24px rgba(0,0,0,0.5); animation: none; }
+  @keyframes pulseBtn { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+  /* 6x4 Roster Grid */
+  .grid-wrap { flex: 1; padding: 7px 12px; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(4, 1fr); gap: 6px; background: #0b1120; overflow: hidden; }
+  .c-card { background: linear-gradient(180deg, #1e293b, #0f172a); border: 2px solid rgba(148,163,184,0.22); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 4px; cursor: pointer; position: relative; overflow: hidden; }
+  .c-card.sel { border-color: #fde047; background: linear-gradient(180deg, #3b2f0b, #1e1b0a); box-shadow: 0 0 12px rgba(253,224,71,0.38); }
+  .c-card.cap-lock { border-color: #38bdf8; background: linear-gradient(180deg, #0c2d48, #0f172a); }
+  .c-card canvas { width: 56px; height: 56px; display: block; }
+  .c-name { font-size: 11px; font-weight: 900; color: #f8fafc; line-height: 1.1; margin-top: 1px; }
+  .c-skill { font-size: 9.5px; font-weight: 700; color: #38bdf8; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .c-badge { position: absolute; top: 3px; right: 4px; font-size: 9px; font-weight: 900; background: #fde047; color: #1e1b4b; padding: 1px 4px; border-radius: 4px; }
+
+  /* Customize */
+  .cust-body { flex: 1; display: flex; gap: 16px; padding: 14px 20px; align-items: center; justify-content: center; background: radial-gradient(circle at top, #1e293b, #0b1120); }
+  .cust-preview { width: 280px; height: 340px; background: rgba(15,23,42,0.85); border: 2px solid rgba(255,255,255,0.12); border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .cust-opts { flex: 1; max-width: 540px; display: flex; flex-direction: column; gap: 14px; }
+  .opt-box { background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px 14px; }
+  .opt-lbl { font-size: 13px; font-weight: 800; color: #fde047; margin-bottom: 8px; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch { width: 38px; height: 38px; border-radius: 10px; border: 3px solid rgba(255,255,255,0.2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .swatch.sel { border-color: #fde047; transform: scale(1.1); box-shadow: 0 0 10px rgba(253,224,71,0.5); }
+
+  /* Stage Select */
+  .stage-grid { flex: 1; padding: 10px 14px; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(4, 1fr); gap: 8px; background: #0b1120; }
+  .st-card { background: linear-gradient(180deg, #1e293b, #0f172a); border: 2px solid rgba(148,163,184,0.22); border-radius: 10px; padding: 7px 8px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; position: relative; }
+  .st-card.locked { opacity: 0.42; filter: grayscale(0.8); cursor: not-allowed; }
+  .st-card.cleared { border-color: #4ade80; }
+  .st-card.next { border-color: #fde047; box-shadow: 0 0 12px rgba(253,224,71,0.3); }
+  .st-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 800; }
+  .st-ch { color: #38bdf8; }
+  .st-mode { background: rgba(255,255,255,0.1); padding: 1px 5px; border-radius: 4px; color: #fde047; }
+  .st-name { font-size: 13px; font-weight: 900; color: #fff; margin-top: 2px; }
+  .st-ace { font-size: 10px; color: #cbd5e1; }
+
+  /* Story Cutscene */
+  .story-ui { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 16px 14px; }
+  .story-top { display: flex; justify-content: space-between; align-items: center; padding-left: 44px; pointer-events: auto; }
+  .story-loc { background: rgba(15,23,42,0.88); border: 1px solid rgba(253,224,71,0.5); color: #fde047; font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 999px; }
+  .story-box { pointer-events: auto; background: rgba(10,16,32,0.93); border: 2px solid rgba(255,255,255,0.24); border-radius: 14px; padding: 12px 16px; min-height: 112px; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.65); display: flex; flex-direction: column; justify-content: space-between; }
+  .story-spk { font-size: 14px; font-weight: 900; color: #fde047; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .story-txt { font-size: 15px; line-height: 1.45; color: #f8fafc; font-weight: 600; flex: 1; }
+  .story-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+  .story-prog { font-size: 11px; color: #94a3b8; font-weight: 700; }
+
+  /* Match HUD & Controls */
+  .hud-top { position: absolute; top: 8px; left: 56px; right: 12px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; z-index: 10; }
+  .hud-team { background: rgba(15,23,42,0.84); border: 1px solid rgba(255,255,255,0.16); border-radius: 10px; padding: 5px 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; }
+  .hud-ctrl { background: rgba(14,165,233,0.22); border: 1px solid #38bdf8; color: #e0f2fe; border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 900; }
+  .timer-pill { background: rgba(15,23,42,0.92); border: 2px solid #fde047; color: #fde047; font-size: 18px; font-weight: 900; padding: 4px 14px; border-radius: 999px; letter-spacing: 1px; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
+  .timer-pill.warn { border-color: #fb923c; color: #fb923c; animation: pulseTimer 0.7s infinite; }
+  .timer-pill.danger { border-color: #ef4444; color: #fff; background: #dc2626; animation: pulseTimer 0.45s infinite; }
+  @keyframes pulseTimer { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  .hud-btns { pointer-events: auto; display: flex; gap: 6px; }
+
+  /* Toast */
+  #toastMsg { position: absolute; top: 54px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.94); border: 2px solid #facc15; color: #fef08a; font-size: 13px; font-weight: 900; padding: 6px 16px; border-radius: 999px; z-index: 25; pointer-events: none; opacity: 0; transition: opacity 0.2s; box-shadow: 0 6px 18px rgba(0,0,0,0.55); white-space: nowrap; }
+  #toastMsg.show { opacity: 1; }
+
+  /* Touch Controls */
+  #touchLayer { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+  .joy-base { position: absolute; left: 18px; bottom: 16px; width: 126px; height: 126px; border-radius: 50%; background: rgba(15,23,42,0.45); border: 2px solid rgba(255,255,255,0.26); pointer-events: auto; touch-action: none; }
+  .joy-knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f8fafc, #94a3b8); box-shadow: 0 4px 10px rgba(0,0,0,0.5); pointer-events: none; }
+  .t-btn { position: absolute; border-radius: 50%; pointer-events: auto; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.7); box-shadow: 0 5px 14px rgba(0,0,0,0.5); border: 2.5px solid rgba(255,255,255,0.55); cursor: pointer; transition: opacity 0.15s, box-shadow 0.15s; }
+  #btnPass { left: 156px; bottom: 24px; width: 64px; height: 64px; background: radial-gradient(circle at 30% 30%, #475569, #1e293b); font-size: 12px; opacity: 0.45; }
+  #btnPass.pass-ready { background: radial-gradient(circle at 30% 30%, #2dd4bf, #0284c7); opacity: 1; border-color: #a7f3d0; box-shadow: 0 0 18px rgba(45,212,191,0.85), 0 5px 14px rgba(0,0,0,0.5); }
+  #stickMain { right: 18px; bottom: 16px; width: 98px; height: 98px; background: radial-gradient(circle at 35% 35%, #fb7185, #e11d48); font-size: 15px; }
+  #stickMain.catch-glow { background: radial-gradient(circle at 35% 35%, #38bdf8, #0284c7); box-shadow: 0 0 22px #38bdf8; }
+  #stickMain .s-knob { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgba(255,255,255,0.28); border: 2px solid rgba(255,255,255,0.7); pointer-events: none; }
+  #stickUlt { right: 126px; bottom: 26px; width: 78px; height: 78px; background: radial-gradient(circle at 35% 35%, #475569, #1e293b); font-size: 11.5px; opacity: 0.72; }
+  #stickUlt.need-ball { background: radial-gradient(circle at 35% 35%, #78350f, #451a03); border-color: #f59e0b; color: #fde68a; opacity: 0.75; }
+  #stickUlt.ready { background: radial-gradient(circle at 35% 35%, #fef08a, #eab308); color: #1e1b4b; text-shadow: none; opacity: 1; border-color: #fff; box-shadow: 0 0 24px #facc15; }
+  #stickUlt svg { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); transform: rotate(-90deg); pointer-events: none; }
+  #btnJump { right: 24px; bottom: 124px; width: 66px; height: 66px; background: radial-gradient(circle at 30% 30%, #a78bfa, #7c3aed); font-size: 13px; }
+  #btnSwitch { right: 26px; bottom: 198px; width: 62px; height: 62px; background: radial-gradient(circle at 30% 30%, #4ade80, #16a34a); font-size: 12px; }
+
+  /* Overlays */
+  .overlay { position: absolute; inset: 0; background: rgba(2,6,23,0.82); display: none; align-items: center; justify-content: center; z-index: 30; }
+  .overlay.show { display: flex; }
+  .modal { width: 440px; background: linear-gradient(180deg, #1e293b, #0f172a); border: 2px solid #fde047; border-radius: 16px; padding: 22px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.8); }
+  .modal h2 { font-size: 25px; font-weight: 900; color: #fde047; margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: #cbd5e1; margin-bottom: 18px; line-height: 1.55; }
+  .modal-btns { display: flex; gap: 10px; justify-content: center; }
+  #errBanner { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); background: rgba(220,38,38,0.95); color: #fff; font-size: 11px; padding: 4px 10px; border-radius: 6px; display: none; z-index: 99; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <!-- 1. OPENING -->
+    <section id="openingScene" class="screen active">
+      <canvas id="openCv" class="cv" width="920" height="470"></canvas>
+      <div class="ver-badge">v1.10</div>
+      <div class="open-top-r">
+        <button id="btnBgmOpen" class="btn btn-dark">🔊 BGM ON</button>
+      </div>
+      <div class="open-cta-wrap">
+        <button id="btnStart" class="open-cta">▶ 게임 시작</button>
+        <button id="btnContinue" class="open-cta sub" style="display:none;">⚡ 이어하기</button>
+      </div>
+    </section>
+
+    <!-- 2. CAPTAIN SELECT -->
+    <section id="captainScene" class="screen">
+      <div class="hdr">
+        <div>
+          <div class="hdr-title">👑 주장 선택 (24명 · 빛나국 배구왕 원본 외형)</div>
+          <div class="hdr-sub">신지윤(피터래빗)·안민준(왕만두)·신예서(깁스)·쫑이 등 24명 전원 고유 외형 & 궁극기!</div>
+        </div>
+        <button id="btnCapConfirm" class="btn btn-gold">주장 확정 ▶</button>
+      </div>
+      <div id="capGrid" class="grid-wrap"></div>
+    </section>
+
+    <!-- 3. CUSTOMIZE -->
+    <section id="customScene" class="screen">
+      <div class="hdr">
+        <div>
+          <div class="hdr-title">🎨 5-4 빛나국 유니폼 & 엠블럼</div>
+          <div class="hdr-sub">우리 반 팀 컬러와 상징 엠블럼을 꾸며보세요</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnCustBack" class="btn btn-dark">◀ 이전</button>
+          <button id="btnCustGo" class="btn btn-gold">스테이지 선택 ▶</button>
+        </div>
+      </div>
+      <div class="cust-body">
+        <div class="cust-preview">
+          <canvas id="custCv" width="220" height="220"></canvas>
+          <div id="custTeamName" style="font-size:18px;font-weight:900;color:#fde047;">⚡ 5-4 빛나국</div>
+          <div id="custCapName" style="font-size:12px;color:#94a3b8;">주장: 강찬우</div>
+        </div>
+        <div class="cust-opts">
+          <div class="opt-box">
+            <div class="opt-lbl">유니폼 메인 컬러</div>
+            <div id="colorSwatches" class="swatches"></div>
+          </div>
+          <div class="opt-box">
+            <div class="opt-lbl">5-4 빛나국 엠블럼</div>
+            <div id="emblemSwatches" class="swatches"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. STAGE SELECT -->
+    <section id="stageScene" class="screen">
+      <div class="hdr">
+        <div>
+          <div class="hdr-title">🏆 20스테이지 전국체전 캠페인</div>
+          <div class="hdr-sub">CH.1 (3v3 5학년) → CH.2~5 (5v5 6학년·마산·경남·전국체전 결승)</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnUnlockAll" class="btn btn-blue">🔓 전체 해금</button>
+          <button id="btnStageCust" class="btn btn-dark">🎨 유니폼</button>
+        </div>
+      </div>
+      <div id="stageGrid" class="stage-grid"></div>
+    </section>
+
+    <!-- 5. STORY CUTSCENE -->
+    <section id="storyScene" class="screen">
+      <canvas id="storyCv" class="cv" width="920" height="470"></canvas>
+      <div class="story-ui">
+        <div class="story-top">
+          <div id="storyLoc" class="story-loc">📍 5-4 교실</div>
+          <button id="btnStorySkip" class="btn btn-dark">건너뛰기 ⏭</button>
+        </div>
+        <div id="storyBox" class="story-box">
+          <div id="storySpk" class="story-spk">계영일 선생님</div>
+          <div id="storyTxt" class="story-txt">...</div>
+          <div class="story-foot">
+            <span id="storyProg" class="story-prog">1 / 7</span>
+            <button id="btnStoryNext" class="btn btn-gold" style="padding:5px 14px;font-size:12px;">다음 ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. TEAM SELECT -->
+    <section id="teamScene" class="screen">
+      <div class="hdr">
+        <div>
+          <div id="teamHdrTitle" class="hdr-title">🤝 출전 팀원 선택 (3v3)</div>
+          <div id="teamHdrSub" class="hdr-sub">주장 포함 3명을 선택하세요</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnTeamAuto" class="btn btn-blue">🎲 자동 구성</button>
+          <button id="btnTeamStart" class="btn btn-gold">경기 시작! 🔥</button>
+        </div>
+      </div>
+      <div id="teamGrid" class="grid-wrap"></div>
+    </section>
+
+    <!-- 7. MATCH -->
+    <section id="matchScene" class="screen">
+      <canvas id="gameCv" class="cv" width="920" height="470"></canvas>
+      <div class="hud-top">
+        <div class="hud-team">
+          <span id="hudLeftTeam" style="color:#38bdf8;">5-4 빛나국</span>
+          <span id="hudLeftCnt" style="color:#fde047;">3</span>
+          <span id="hudCtrlBadge" class="hud-ctrl">조종: 강찬우 (내야)</span>
+        </div>
+        <div id="hudTimer" class="timer-pill">01:30</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="hud-team">
+            <span id="hudRightCnt" style="color:#fb7185;">3</span>
+            <span id="hudRightTeam" style="color:#fb7185;">상대팀</span>
+          </div>
+          <div class="hud-btns">
+            <button id="btnBgmGame" class="btn btn-dark" style="padding:5px 8px;">🔊</button>
+            <button id="btnQuit" class="btn btn-red" style="padding:5px 10px;font-size:11px;">나가기</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toastMsg">🏐 공을 잡아야 스킬을 쓸 수 있습니다!</div>
+
+      <div id="touchLayer">
+        <div id="joyBase" class="joy-base"><div id="joyKnob" class="joy-knob"></div></div>
+        <button id="btnPass" class="t-btn">🤝 패스</button>
+        <div id="stickMain" class="t-btn">
+          <div id="mainKnob" class="s-knob"></div>
+          <span id="mainLbl">잡기</span>
+        </div>
+        <div id="stickUlt" class="t-btn">
+          <svg viewBox="0 0 86 86">
+            <circle cx="43" cy="43" r="39" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="5"></circle>
+            <circle id="ultArc" cx="43" cy="43" r="39" fill="none" stroke="#facc15" stroke-width="5" stroke-dasharray="245" stroke-dashoffset="245" stroke-linecap="round"></circle>
+          </svg>
+          <span id="ultLbl">⚡0%</span>
+        </div>
+        <button id="btnJump" class="t-btn">점프</button>
+        <button id="btnSwitch" class="t-btn">🔄 전환</button>
+      </div>
+
+      <div id="resultOverlay" class="overlay">
+        <div class="modal">
+          <h2 id="resTitle">🎉 승리!</h2>
+          <p id="resDesc">훌륭한 경기였습니다!</p>
+          <div class="modal-btns">
+            <button id="btnResNext" class="btn btn-gold">다음 스테이지 ▶</button>
+            <button id="btnResRetry" class="btn btn-blue">다시 하기</button>
+            <button id="btnResMenu" class="btn btn-dark">스테이지 목록</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="errBanner"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==================== 0. ERROR GUARD & HELPERS ==================== */
+  window.onerror = function (msg) {
+    var el = document.getElementById('errBanner');
+    if (el) { el.textContent = '⚠ ' + msg; el.style.display = 'block'; }
+    return false;
+  };
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+  function rRect(ctx, x, y, w, h, r) {
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+  function saveGet(k, def) {
+    try { var v = localStorage.getItem(k); return v !== null ? JSON.parse(v) : def; } catch (e) { return def; }
+  }
+  function saveSet(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var el = document.getElementById('toastMsg');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1500);
+  }
+
+  /* ==================== 1. RESPONSIVE 93% SCALE ==================== */
+  function fitStage() {
+    var stage = document.getElementById('stage');
+    if (!stage) return;
+    var vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
+    var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    var scale = Math.min(vw / 920, vh / 470) * 0.93;
+    stage.style.transform = 'scale(' + scale.toFixed(4) + ')';
+  }
+
+  /* ==================== 2. 8-BIT CHIPTUNE AUDIO ==================== */
+  var audio = {
+    ctx: null, muted: false, bgmTimer: null, step: 0, mode: 'open',
+    init: function () {
+      if (this.ctx) { try { if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) {} return; }
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      } catch (e) {}
+    },
+    tone: function (freq, dur, type, vol, slide) {
+      if (this.muted || !this.ctx) return;
+      try {
+        var now = this.ctx.currentTime;
+        var o = this.ctx.createOscillator();
+        var g = this.ctx.createGain();
+        o.type = type || 'square';
+        o.frequency.setValueAtTime(freq, now);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), now + dur);
+        g.gain.setValueAtTime(vol || 0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(now); o.stop(now + dur);
+      } catch (e) {}
+    },
+    play: function (s) {
+      this.init();
+      if (s === 'throw') this.tone(420, 0.11, 'square', 0.07, 190);
+      else if (s === 'pass') { this.tone(480, 0.08, 'triangle', 0.09, 760); setTimeout(function () { audio.tone(760, 0.09, 'sine', 0.08, 920); }, 55); }
+      else if (s === 'catch') this.tone(520, 0.09, 'triangle', 0.09, 780);
+      else if (s === 'just') { this.tone(660, 0.08, 'square', 0.09, 990); setTimeout(function () { audio.tone(990, 0.12, 'square', 0.08, 1320); }, 60); }
+      else if (s === 'hit') this.tone(180, 0.14, 'sawtooth', 0.1, 60);
+      else if (s === 'crit') { this.tone(240, 0.18, 'sawtooth', 0.12, 55); this.tone(120, 0.22, 'square', 0.09, 45); }
+      else if (s === 'jump') this.tone(280, 0.12, 'triangle', 0.08, 560);
+      else if (s === 'cutin') {
+        this.tone(880, 0.18, 'sawtooth', 0.09, 1760);
+        setTimeout(function () { audio.tone(1320, 0.22, 'square', 0.08, 2200); }, 70);
+        setTimeout(function () { audio.tone(160, 0.35, 'sawtooth', 0.13, 48); }, 140);
+      }
+      else if (s === 'ult') { this.tone(440, 0.1, 'square', 0.09, 880); setTimeout(function () { audio.tone(660, 0.16, 'square', 0.09, 1320); }, 80); }
+      else if (s === 'paw') { this.tone(320, 0.18, 'triangle', 0.13, 95); }
+      else if (s === 'whistle') { this.tone(1100, 0.14, 'sine', 0.08, 1450); }
+      else if (s === 'beep') this.tone(740, 0.07, 'square', 0.06);
+      else if (s === 'deny') this.tone(220, 0.1, 'square', 0.07, 150);
+      else if (s === 'roar') { this.tone(150, 0.42, 'sawtooth', 0.12, 60); }
+      else if (s === 'win') { [523, 659, 784, 1046, 1318].forEach(function (f, i) { setTimeout(function () { audio.tone(f, 0.16, 'square', 0.08); }, i * 95); }); }
+    },
+    startBgm: function (mode) {
+      this.mode = mode || 'battle';
+      if (this.bgmTimer) clearInterval(this.bgmTimer);
+      var leads = {
+        open:   [523, 659, 784, 1046, 880, 784, 659, 587, 523, 659, 784, 659, 587, 659, 523, 0],
+        story:  [392, 440, 523, 440, 392, 330, 392, 0,   440, 523, 587, 523, 440, 392, 330, 0],
+        battle: [523, 659, 784, 659, 880, 784, 659, 587, 523, 659, 784, 1046, 880, 784, 659, 0],
+        fast:   [587, 740, 880, 740, 987, 880, 740, 659, 587, 740, 880, 1174, 987, 880, 740, 0]
+      };
+      var bass = [131, 131, 165, 165, 175, 175, 196, 196];
+      var ms = mode === 'fast' ? 150 : (mode === 'story' ? 270 : 202);
+      var lead = leads[this.mode] || leads.battle;
+      var self = this;
+      this.bgmTimer = setInterval(function () {
+        if (self.muted || !self.ctx) return;
+        var n = lead[self.step % lead.length];
+        var b = bass[Math.floor(self.step / 2) % bass.length];
+        if (n > 0) self.tone(n, 0.12, 'square', 0.024);
+        if (self.step % 2 === 0) self.tone(b, 0.16, 'triangle', 0.028);
+        self.step++;
+      }, ms);
+    },
+    toggleMute: function () {
+      this.muted = !this.muted;
+      var txt = this.muted ? '🔇 BGM OFF' : '🔊 BGM ON';
+      var b1 = document.getElementById('btnBgmOpen'); if (b1) b1.textContent = txt;
+      var b2 = document.getElementById('btnBgmGame'); if (b2) b2.textContent = this.muted ? '🔇' : '🔊';
+    }
+  };
+
+  /* ==================== 3. 24-CHARACTER ROSTER (빛나국 배구왕 100% 원본 외형) ==================== */
+  var ROSTER = [
+    { id:0,  name:'강찬우', skill:'응원하기',     desc:'회복+가속+강슛',    hair:'#18181b', style:'short',    acc:'redband',   outfit:'team',     face:'grin',  ult:'heal_haste',   uCol:'#4ade80' },
+    { id:1,  name:'곽민주', skill:'두더지',       desc:'땅속 기습 강속구',  hair:'#5c3a21', style:'bob',      acc:'mole',      outfit:'team',     face:'cute',  ult:'reksai',       uCol:'#a855f7' },
+    { id:2,  name:'권현우', skill:'티볼부현우',   desc:'관통 홈런빔',       hair:'#1e293b', style:'short',    acc:'tball',     outfit:'tball',    face:'grin',  ult:'lux_beam',     uCol:'#fde047' },
+    { id:3,  name:'김려원', skill:'불꽃 슛',      desc:'3회 연쇄 화염구',   hair:'#1e293b', style:'bob',      acc:'none',      outfit:'nike',     face:'fierce',ult:'brand_bounce', uCol:'#f97316' },
+    { id:4,  name:'김리윤', skill:'전북현대',     desc:'환영 2연타 슛',     hair:'#292524', style:'stylish',  acc:'none',      outfit:'jeonbuk',  face:'cool',  ult:'volley2',      uCol:'#22c55e' },
+    { id:5,  name:'김시온', skill:'번개 슛',      desc:'5발 번개 부채꼴',   hair:'#1e293b', style:'short',    acc:'bolt',      outfit:'team',     face:'cool',  ult:'ashe_w',       uCol:'#38bdf8' },
+    { id:6,  name:'나세환', skill:'삼국지 변신',  desc:'무장 변신 3연사',   hair:'#18181b', style:'short',    acc:'samguk',    outfit:'team',     face:'fierce',ult:'samguk',       uCol:'#f59e0b' },
+    { id:7,  name:'도은지', skill:'눈물비',       desc:'광역 눈물비 폭격',  hair:'#292524', style:'long',     acc:'none',      outfit:'adidas',   face:'spark', ult:'tear_rain',    uCol:'#38bdf8' },
+    { id:8,  name:'박상원', skill:'꿀꿀돼지',     desc:'거대 돼지 돌진',    hair:'#18181b', style:'bowl',     acc:'chubby',    outfit:'team',     face:'grin',  ult:'sion_pig',     uCol:'#f472b6' },
+    { id:9,  name:'박하린', skill:'자매소음공해', desc:'광역 음파 스턴',    hair:'#451a03', style:'twintail', acc:'twinrib',   outfit:'team',     face:'grin',  ult:'sona_stun',    uCol:'#ec4899' },
+    { id:10, name:'변지수', skill:'별빛 슛',      desc:'3발 유도 별빛',     hair:'#2e1065', style:'wavy',     acc:'starclip',  outfit:'star',     face:'spark', ult:'ahri_stars',   uCol:'#e879f9' },
+    { id:11, name:'서아현', skill:'바둑의 제왕',  desc:'바둑돌 5개 폭격',   hair:'#1e293b', style:'bob',      acc:'baduk',     outfit:'team',     face:'cool',  ult:'baduk_drop',   uCol:'#cbd5e1' },
+    { id:12, name:'송준호', skill:'득점왕 유도',  desc:'필중 저격 유도탄',  hair:'none',    style:'bald',     acc:'shine',     outfit:'team',     face:'fierce',ult:'cait_snipe',   uCol:'#ef4444' },
+    { id:13, name:'신예서', skill:'헐크 변신',    desc:'6초 거대 헐크',     hair:'#09090b', style:'long',     acc:'cast',      outfit:'team',     face:'fierce',ult:'nasus_hulk',   uCol:'#22c55e' },
+    { id:14, name:'신지윤', skill:'당근치기',     desc:'왕복 당근 부메랑',  hair:'#854d0e', style:'rabbit',   acc:'rabbit',    outfit:'peter',    face:'rabbit',ult:'draven_carrot',uCol:'#fb923c' },
+    { id:15, name:'안민준', skill:'뜨거운 만두',  desc:'거대 만두 폭발',    hair:'#fef3c7', style:'mandu',    acc:'mandu',     outfit:'mandu',    face:'cute',  ult:'ziggs_mandu',  uCol:'#fef08a' },
+    { id:16, name:'이솔',   skill:'남동생 소환',  desc:'6초 남동생 소환',   hair:'#78350f', style:'bob',      acc:'chopstick', outfit:'team',     face:'cute',  ult:'tibbers_bro',  uCol:'#fbbf24' },
+    { id:17, name:'이윤서', skill:'춤추기 커브',  desc:'S자 댄스 커브볼',   hair:'#292524', style:'ponytail', acc:'none',      outfit:'team',     face:'wink',  ult:'dance_curve',  uCol:'#f472b6' },
+    { id:18, name:'이채은', skill:'방울토마토',   desc:'4회 핀볼 반사',     hair:'#3f2a1d', style:'bob',      acc:'tomato',    outfit:'tomato',   face:'grin',  ult:'pinball',      uCol:'#ef4444' },
+    { id:19, name:'조수아', skill:'외계인 UFO',   desc:'하늘 UFO 3폭격',    hair:'#1f2937', style:'braids',   acc:'none',      outfit:'baseball', face:'spark', ult:'ufo_strike',   uCol:'#4ade80' },
+    { id:20, name:'최하준', skill:'미르아',       desc:'공 2개 트윈 분열',  hair:'#09090b', style:'short',    acc:'blackcap',  outfit:'allblack', face:'cool',  ult:'mirror_ball',  uCol:'#818cf8' },
+    { id:21, name:'하선우', skill:'강아지 산책',  desc:'강아지 돌진+6연사', hair:'#5c3a21', style:'short',    acc:'dog',       outfit:'team',     face:'cool',  ult:'lucian_r',     uCol:'#38bdf8' },
+    { id:22, name:'한가온', skill:'박상원 소환',  desc:'거대 장벽+반격슛',  hair:'#1e293b', style:'bob',      acc:'mintrib',   outfit:'team',     face:'cool',  ult:'yasuo_ice',    uCol:'#7dd3fc' },
+    { id:23, name:'쫑이',   skill:'필살 냥펀치',  desc:'초대형 핑크 냥펀치',hair:'#fff7ed', style:'cat',      acc:'catbell',   outfit:'cat',      face:'cat',   ult:'cat_paw',      uCol:'#f472b6' }
+  ];
+
+  var COLORS = [
+    { name:'스카이 블루', main:'#0284c7', sub:'#38bdf8' },
+    { name:'로열 골드',   main:'#d97706', sub:'#fde047' },
+    { name:'크림슨 레드', main:'#dc2626', sub:'#fb7185' },
+    { name:'에메랄드',    main:'#059669', sub:'#34d399' },
+    { name:'퍼플 스타',   main:'#7c3aed', sub:'#c084fc' },
+    { name:'핑크 쫑이',   main:'#db2777', sub:'#f472b6' }
+  ];
+  var EMBLEMS = ['⚡', '🔥', '👑', '⭐', '🐾', '🏆'];
+  var BG_NAMES = ['5-4 교실', '아파트 놀이터', '학교 뒤 골목', '강당 화장실 앞', '학교 복도', '교방초 강당', '달리는 전세버스', '마산 바닷가', '경남 종합체육관', '전국체전 돔구장'];
+
+  /* ==================== 4. 20 STAGES & TAILORED LIVELY STORIES ==================== */
+  var STAGES = [
+    { n:1,  ch:'CH.1', name:'5-1 조졸림',      opp:'5학년 1반', ace:'조졸림',     size:3, col:'#0ea5e9', bg:0, ult:'sona_stun',    ultName:'수면슛',          acc:'nightcap', hair:'#334155',
+      turns:[
+        ['teacher','✨','얘들아, 드디어 교방초 5학년 반별 피구 대항전이 시작됐어! 첫 상대는 5-1반이야.'],
+        ['cap','🔥','첫 경기부터 기선을 제압해야죠! 그런데 5-1반 에이스가 아직도 안 왔는데요?'],
+        ['rival','💤','흐아암~ 미안, 쉬는 시간에 잠깐 졸았어... 그래도 내 수면슛은 못 피할걸?'],
+        ['jimin','❗','어?! 저 사람 눈 감고 공 돌리는 거 봐! (안민준: 왕만두처럼 굴려버리겠어!)'],
+        ['cat','✨','냐옹! 졸음 따위 내 냥펀치로 확 깨워주겠다냥!'],
+        ['teacher','🔥','방심하지 말고 패스와 캐치로 템포를 잡아라! 5-4 빛나국, 첫 승 가자!']
+      ]},
+    { n:2,  ch:'CH.1', name:'5-2 강공식',      opp:'5학년 2반', ace:'강공식',     size:3, col:'#6366f1', bg:4, ult:'pinball',      ultName:'각도기 커브',     acc:'baduk',    hair:'#1e293b',
+      turns:[
+        ['rival','😎','복도에서 딱 마주쳤군. 5-4반, 내 각도기 계산으론 너희 승률은 11.7%다.'],
+        ['jiyoon','💢','뭐라고?! 나 피터래빗 신지윤의 당근 부메랑 각도는 계산 못 했을걸!'],
+        ['cap','🔥','피구는 수학 문제가 아니야! 코트 위에서 직접 부딪혀 보면 알겠지!'],
+        ['rival','✨','흥, 벽에 4번 튕기는 내 [각도기 커브]를 보고도 그런 말이 나올까?'],
+        ['teacher','😎','공식대로만 던지는 상대는 오히려 외야 패스로 리듬을 깨면 약해진다. 알겠지?'],
+        ['cap','🔥','좋아, 외야 공격수랑 패스 연계로 계산기를 고장 내주자!']
+      ]},
+    { n:3,  ch:'CH.1', name:'5-3 마불닭',      opp:'5학년 3반', ace:'마불닭',     size:3, col:'#ef4444', bg:1, ult:'brand_bounce', ultName:'매운 불꽃탄',     acc:'flame',    hair:'#dc2626',
+      turns:[
+        ['sua','💦','아파트 놀이터에서 특훈 중인데... 저기 5-3반 마불닭이 매운 라면 먹고 있어요!'],
+        ['rival','🔥','크하하! 방금 핵불닭 완식했다! 내 손에서 나가는 [매운 불꽃탄]은 3번 연쇄 폭발한다!'],
+        ['minjun','❗','뜨거운 거라면 나 왕만두 안민준도 안 지지! 찜통 만두 맛 좀 볼래?!'],
+        ['rival','💢','만두 따위가 불닭을 이길 수 있겠냐! 코트를 화끈하게 태워주마!'],
+        ['cap','😎','뭉쳐 있으면 연쇄 화염구에 다 맞으니까 넓게 퍼져서 상대하자!'],
+        ['teacher','✨','아주 좋은 작전이야! 침착하게 저스트 캐치로 반격해!']
+      ]},
+    { n:4,  ch:'CH.1', name:'5-5 한쌍둥',      opp:'5학년 5반', ace:'한쌍둥',     size:3, col:'#10b981', bg:2, ult:'mirror_ball',  ultName:'트윈 분열구',     acc:'twinrib',  hair:'#065f46',
+      turns:[
+        ['liyun','❗','학교 뒤 골목에서 5-5반 쌍둥이가 공 두 개를 동시에 던지는 연습을 하고 있어!'],
+        ['rival','😎','들켰네? 우리 쌍둥이의 [트윈 분열구]는 공이 갑자기 둘로 갈라져서 날아가지.'],
+        ['cap','🔥','공이 두 개면 두 번 다 피하고 받아치면 그만이야!'],
+        ['cat','💢','냐앙! 공이 두 개면 내가 두 배로 신나게 쫓아간다냥!'],
+        ['rival','✨','어디 그 자신감이 경기 끝까지 가는지 보자고!'],
+        ['teacher','🔥','좌우 시야를 넓게 보고, 공이 상대 진영으로 가면 외야수로 바로 전환해!']
+      ]},
+    { n:5,  ch:'CH.1', name:'5-6 질풍찬',      opp:'5학년 6반', ace:'질풍찬',     size:3, col:'#f59e0b', bg:3, ult:'lux_beam',     ultName:'초고속 돌풍슛',   acc:'bolt',     hair:'#1e293b',
+      turns:[
+        ['cap','❗','강당 화장실 앞에서 손을 씻고 있는데... 바람 소리가 왜 이렇게 크지?'],
+        ['rival','😎','크크크... 드디어 5학년 최강 결정전이군. 내 오른팔의 [초고속 돌풍슛]을 견딜 수 있을까?'],
+        ['jiyoon','💦','우와, 진짜 중2병 같은데 공 속도는 장난 아니게 빠르대요!'],
+        ['teacher','✨','5학년 마지막 관문이다! 빠른 직선 슛은 타이밍 맞춰 점프하거나 저스트 캐치로 넘겨!'],
+        ['cap','🔥','5학년 1등은 우리 5-4 빛나국 거야! 전력으로 간다!'],
+        ['rival','🔥','좋아, 폭풍 속으로 들어와라!']
+      ]},
+    { n:6,  ch:'CH.2', name:'6-1 왕거인',      opp:'6학년 1반', ace:'왕거인',     size:5, col:'#7c3aed', bg:5, ult:'cat_paw',      ultName:'자이언트 스매시', acc:'redband',  hair:'#1e1b4b',
+      turns:[
+        ['teacher','❗','축하해 얘들아! 5학년 우승이다! 그런데 지금 6학년 형·누나들이 도전장을 내밀었어.'],
+        ['rival','💢','5학년 꼬맹이들이 강당을 다 차지했다고? 이제부터는 진짜 5대5 전면전이다!'],
+        ['minjun','💦','히익! 키가 우리보다 머리 두 개는 더 큰데요?!'],
+        ['cap','🔥','5대5면 우리 반 24명 중 최강 멤버 5명으로 맞서면 돼! 쫄지 마!'],
+        ['rival','🔥','내 [자이언트 스매시] 한 방이면 바닥이 울릴 거다! 각오해라!'],
+        ['teacher','✨','5대5는 외야 패스 플레이가 핵심이야! 5-4 빛나국의 팀워크를 보여주자!']
+      ]},
+    { n:7,  ch:'CH.2', name:'6-2 밥도둑',      opp:'6학년 2반', ace:'밥도둑',     size:5, col:'#d97706', bg:4, ult:'cait_snipe',   ultName:'급식판 3연탄',    acc:'chef',     hair:'#451a03',
+      turns:[
+        ['sua','❗','점심시간 복도에서 6-2반 밥도둑 선배가 급식을 세 그릇이나 리필했어요!'],
+        ['rival','😎','든든하게 먹어야 [급식판 3연탄]이 묵직하게 나가지! 5학년들, 배고프지 않냐?'],
+        ['minjun','🔥','음식 파워라면 뜨끈한 왕만두가 절대 안 밀려!'],
+        ['cap','😎','밥 많이 먹어서 움직임이 느릴 수도 있어! 빠른 패스로 흔들어주자!'],
+        ['rival','💢','느리다고?! 내 필중 저격탄 맛을 보면 그런 소리 못 할걸!'],
+        ['teacher','🔥','집중해! 90초가 지나면 6학년들이 더 거세게 몰아칠 거야!']
+      ]},
+    { n:8,  ch:'CH.2', name:'6-3 백카리스마',  opp:'6학년 3반', ace:'백카리스마', size:5, col:'#be123c', bg:5, ult:'samguk',       ultName:'황금 심판빔',     acc:'samguk',   hair:'#0f172a',
+      turns:[
+        ['teacher','✨','드디어 교방초 최종 관문! 전교회장 백카리스마가 이끄는 6-3반이다.'],
+        ['rival','😎','5학년이 여기까지 올라온 건 인정하지. 하지만 학교 대표 자리는 6학년의 것이다.'],
+        ['liyun','🔥','전교회장이라도 피구 코트 위에선 똑같은 상대일 뿐이야!'],
+        ['cap','🔥','우리가 이기면 교방초 대표로 마산 학교 대항전에 나가는 거죠?!'],
+        ['rival','✨','그래. 내 [황금 심판빔]을 뚫어낸다면 마산 대회 티켓을 깨끗이 넘겨주마!'],
+        ['cat','🔥','냐옹!! 교방초 최강은 5-4 빛나국이다냥!']
+      ]},
+    { n:9,  ch:'CH.3', name:'회원초',          opp:'회원초',    ace:'강철벽',     size:5, col:'#0284c7', bg:6, ult:'ashe_w',       ultName:'철벽 5발 부채꼴', acc:'judo',     hair:'#1e293b',
+      turns:[
+        ['teacher','✨','전세버스 타고 마산 학교 대항전 출발! 첫 상대는 수비가 단단한 회원초야.'],
+        ['jiyoon','❗','창밖으로 마산 시내가 다 보여요! 진짜 대회에 나온 기분이에요!'],
+        ['rival','😎','교방초에서 5학년 팀이 나왔다고? 우리 회원초의 철벽 수비는 못 뚫는다.'],
+        ['cap','🔥','수비가 단단할수록 등 뒤 외야 기습과 궁극기로 뚫어버리면 돼!'],
+        ['rival','💢','어디 내 [철벽 5발 부채꼴]을 버티고 공격해 보시지!'],
+        ['teacher','🔥','마산 대회 첫 승, 힘차게 열어보자!']
+      ]},
+    { n:10, ch:'CH.3', name:'양덕초',          opp:'양덕초',    ace:'김번개',     size:5, col:'#059669', bg:1, ult:'tear_rain',    ultName:'번개 폭격 장판',  acc:'bolt',     hair:'#fde047',
+      turns:[
+        ['sua','💦','양덕초 에이스 김번개는 마산에서 제일 빠르대요! 잔상이 보일 정도래요!'],
+        ['rival','😎','눈 깜짝할 사이에 끝내줄게. 내 [번개 폭격 장판]이 떨어지면 도망칠 곳도 없어!'],
+        ['cap','🔥','빠른 상대일수록 공을 들고 침착하게 조준해서 쏴야 해!'],
+        ['liyun','✨','전북현대 스타일의 정확한 2연타 슛으로 발을 묶어주지!'],
+        ['rival','🔥','재밌네! 스피드 대결, 시작하자!']
+      ]},
+    { n:11, ch:'CH.3', name:'가고파초',        opp:'가고파초',  ace:'박파도',     size:5, col:'#2563eb', bg:7, ult:'sion_pig',     ultName:'파도 거대 돌진',  acc:'iceclip',  hair:'#0284c7',
+      turns:[
+        ['teacher','✨','마산 바닷바람이 시원하지? 이번 상대는 파도처럼 몰아치는 가고파초야.'],
+        ['rival','😎','바다의 기운을 담은 [파도 거대 돌진]! 한 번 밀리면 끝장이다!'],
+        ['minjun','❗','파도가 밀려오면 왕만두처럼 둥글게 튕겨 나가면 안 돼요!'],
+        ['cap','🔥','정면으로 버티고 우리 궁극기로 역파도를 일으켜주자!'],
+        ['cat','✨','냐옹! 바닷바람 맞으니까 컨디션 최고다냥!']
+      ]},
+    { n:12, ch:'CH.3', name:'교동초',          opp:'교동초',    ace:'이회오리',   size:5, col:'#9333ea', bg:2, ult:'mirror_ball',  ultName:'회오리 2구 분열', acc:'goggles',  hair:'#4c1d95',
+      turns:[
+        ['cap','🔥','마산 4강전! 여기서 이기면 결승이야!'],
+        ['rival','😎','교방초 5학년 돌풍도 여기까지다. 내 [회오리 2구 분열]에 정신이 아찔할 거다!'],
+        ['jiyoon','💢','쌍둥이 때도 2구 분열은 이미 겪어봤거든? 이번엔 더 자신 있어!'],
+        ['teacher','✨','좋아, 위기 때마다 선수 전환과 패스를 적극 활용해!'],
+        ['rival','🔥','4강전의 무게를 느껴봐라!']
+      ]},
+    { n:13, ch:'CH.3', name:'합성초',          opp:'합성초',    ace:'최불사조',   size:5, col:'#ea580c', bg:8, ult:'lucian_r',     ultName:'불사조 고속 6연사',acc:'flame',   hair:'#9a3412',
+      turns:[
+        ['teacher','🔥','드디어 마산 대표 결정전! 상대는 전통의 강호 합성초다!'],
+        ['rival','🔥','마산의 왕좌는 우리 합성초 거야! [불사조 고속 6연사]를 막을 수 있겠냐?!'],
+        ['sua','❗','6연사라니! 한가온의 장벽이나 점프 회피로 타이밍을 잘 잡아야겠어요!'],
+        ['cap','🔥','교방초 5-4 빛나국이 마산 대표가 될 거야! 다 같이 외쳐, 빛나국 파이팅!!'],
+        ['cat','🔥','냐옹!! 마산 우승 트로피는 우리 거다냥!']
+      ]},
+    { n:14, ch:'CH.4', name:'함안 대표',       opp:'함안 대표', ace:'수박왕',     size:5, col:'#16a34a', bg:6, ult:'ziggs_mandu',  ultName:'거대 수박 폭발',  acc:'hulkband', hair:'#14532d',
+      turns:[
+        ['teacher','✨','마산 대표로 경상남도 선발전에 진출했다! 첫 상대는 파워 최강 함안 대표야!'],
+        ['rival','😎','함안 수박의 묵직함을 보여주지! [거대 수박 폭발] 한 방이면 코트가 갈라진다!'],
+        ['minjun','🔥','수박 vs 왕만두! 둥글고 묵직한 대결은 내가 질 수 없지!'],
+        ['cap','😎','폭발 예고 원이 뜨면 바로 옆으로 피해서 빈틈을 노리자!'],
+        ['rival','🔥','경남 무대의 매운맛을 봐라!']
+      ]},
+    { n:15, ch:'CH.4', name:'진주 대표',       opp:'진주 대표', ace:'남강용',     size:5, col:'#ca8a04', bg:7, ult:'lux_beam',     ultName:'남강 관통 빔',    acc:'samguk',   hair:'#713f12',
+      turns:[
+        ['liyun','❗','진주 대표 에이스 남강용! 슛이 레이저처럼 코트를 관통한대요!'],
+        ['rival','✨','남강의 푸른 용처럼 화려하고 정확한 [남강 관통 빔]! 감상해 보아라.'],
+        ['cap','🔥','관통 빔은 일직선으로만 날아오니까 상하로 흩어져서 각을 깨자!'],
+        ['teacher','😎','경남 결승까지 딱 한 걸음 남았다! 5-4반의 저력을 보여줘!'],
+        ['rival','🔥','좋다, 마산 대표의 실력을 시험해 보지!']
+      ]},
+    { n:16, ch:'CH.4', name:'양산 대표',       opp:'양산 대표', ace:'천성풍',     size:5, col:'#dc2626', bg:8, ult:'ufo_strike',   ultName:'천성풍 하늘 3폭격',acc:'alien',   hair:'#7f1d1d',
+      turns:[
+        ['teacher','🔥','경상남도 대표 최종 결승전! 여기서 이기면 꿈의 전국체전 진출이다!'],
+        ['rival','💢','전국체전 티켓은 양산 대표가 가져간다! 하늘에서 내리는 [천성풍 3폭격]을 받아라!'],
+        ['sua','😎','하늘 폭격이라면 내 외계인 UFO도 절대 안 지지!'],
+        ['cap','🔥','우리 반 모두와 계영일 선생님의 꿈을 걸고! 경남 우승을 따내자!'],
+        ['cat','🔥','냐옹!! 전국체전으로 가자냥!!']
+      ]},
+    { n:17, ch:'CH.5', name:'대전 대표',       opp:'대전 대표', ace:'꿈돌포',     size:5, col:'#0891b2', bg:9, ult:'baduk_drop',   ultName:'과학 궤도 5폭격', acc:'goggles',  hair:'#155e75',
+      turns:[
+        ['teacher','✨','드디어 전국체전 돔구장! 관중석 좀 봐, 전국에서 모인 응원단이야!'],
+        ['jiyoon','❗','우와아... 진짜 프로 경기장 같아요! 떨리는데 엄청 설레요!'],
+        ['rival','😎','전국체전 8강, 대전 대표 꿈돌포다. 초정밀 [과학 궤도 5폭격]을 계산 완료했다.'],
+        ['cap','🔥','경남 대표 5-4 빛나국의 기세는 계산기로 못 막아! 8강 돌파한다!']
+      ]},
+    { n:18, ch:'CH.5', name:'서울 대표',       opp:'서울 대표', ace:'한강레이저', size:5, col:'#4f46e5', bg:9, ult:'lux_beam',     ultName:'한강 관통 레이저',acc:'starclip', hair:'#312e81',
+      turns:[
+        ['liyun','💦','우승 후보 1순위 서울 대표예요! 선수들 전부 엄청 진지해요!'],
+        ['rival','😎','지방에서 올라온 5학년 팀이라니 대단하군. 하지만 서울의 벽은 높을 거다.'],
+        ['cap','🔥','5학년이라고 얕보면 큰코다칠걸! 우리 팀워크는 전국 최강이야!'],
+        ['teacher','🔥','공을 잡으면 망설이지 말고 패스와 궁극기로 몰아붙여라!'],
+        ['rival','✨','좋아, [한강 관통 레이저]로 정면 승부하자!']
+      ]},
+    { n:19, ch:'CH.5', name:'제주 대표',       opp:'제주 대표', ace:'돌하르방',   size:5, col:'#0d9488', bg:7, ult:'yasuo_ice',    ultName:'돌하르방 장벽',   acc:'iceclip',  hair:'#134e4a',
+      turns:[
+        ['teacher','🔥','전국체전 준결승! 상대는 바위처럼 단단한 제주 대표 돌하르방 팀이야!'],
+        ['rival','😎','혼저 옵서예~ 하지만 내 [돌하르방 장벽]을 넘지 못하면 결승은 꿈도 못 꾼다!'],
+        ['minjun','🔥','장벽이 막으면 위에서 떨어지는 만두랑 UFO, 외야 패스로 넘겨버리자!'],
+        ['cap','🔥','결승까지 단 한 경기! 절대 포기하지 않아!'],
+        ['cat','✨','냐옹! 제주도 귤보다 상큼하게 이겨주겠다냥!']
+      ]},
+    { n:20, ch:'CH.5', name:'부산 광안리불꽃', opp:'부산 대표', ace:'광안리불꽃', size:5, col:'#e11d48', bg:9, ult:'boss_busan',   ultName:'광안리 7연발 불꽃',acc:'flame',   hair:'#facc15',
+      turns:[
+        ['teacher','✨','얘들아... 우리가 진짜 전국체전 최종 결승까지 왔다! 여기까지 온 것만으로도 너무 자랑스러워!'],
+        ['rival','🔥','크하하! 경남 대표 5-4 빛나국! 마지막 상대는 나, 부산의 [광안리불꽃]이다!'],
+        ['jiyoon','🔥','피터래빗 신지윤, 마지막 경기까지 전력으로 뛸게요!'],
+        ['minjun','🔥','왕만두 안민준도! 우리 반 24명 모두의 힘을 하나로 모으자!'],
+        ['rival','💢','내 필살기 [광안리 7연발 불꽃]과 화염 장판으로 돔구장을 불태워주마!'],
+        ['cap','🔥','좋아! 우리가 바로 5학년 4반 빛나국! 전국 피구왕의 자리를 가져간다!!'],
+        ['cat','🔥','냐오옹!! 마지막 불꽃 승부, 시작이다냥!!']
+      ]}
+  ];
+
+  function buildStoryTurns(st) {
+    var cap = ROSTER[state.capId];
+    var mapWho = {
+      teacher: { spk:'계영일 선생님', side:'left',  who:'teacher' },
+      cap:     { spk:cap.name,       side:'left',  who:'cap' },
+      rival:   { spk:st.ace,         side:'right', who:'rival' },
+      cat:     { spk:'쫑이',         side:'left',  who:'cat' },
+      jiyoon:  { spk:'신지윤',       side:'left',  who:'jiyoon' },
+      minjun:  { spk:'안민준',       side:'left',  who:'minjun' },
+      liyun:   { spk:'김리윤',       side:'left',  who:'liyun' },
+      sua:     { spk:'조수아',       side:'left',  who:'sua' },
+      jimin:   { spk:'안민준',       side:'left',  who:'minjun' }
+    };
+    return st.turns.map(function (t) {
+      var m = mapWho[t[0]] || mapWho.cap;
+      return { spk: m.spk, emo: t[1], side: m.side, who: m.who, txt: t[2] };
+    });
+  }
+
+  /* ==================== 5. APP STATE ==================== */
+  var state = {
+    capId: saveGet('bn_cap', 0),
+    colIdx: saveGet('bn_col', 0),
+    embIdx: saveGet('bn_emb', 0),
+    unlocked: saveGet('bn_unl', 1),
+    cleared: saveGet('bn_clr', {}),
+    curStage: 1,
+    selectedIds: [0, 1, 2],
+    screen: 'openingScene'
+  };
+
+  function showScreen(id) {
+    state.screen = id;
+    var list = document.querySelectorAll('.screen');
+    for (var i = 0; i < list.length; i++) list[i].classList.toggle('active', list[i].id === id);
+    if (id === 'captainScene') renderCaptainGrid();
+    else if (id === 'customScene') renderCustom();
+    else if (id === 'stageScene') renderStageGrid();
+    else if (id === 'teamScene') renderTeamGrid();
+  }
+
+  /* ==================== 6. 100% FAITHFUL "빛나국 배구왕" CHIBI RENDERER ==================== */
+  function drawChibi(ctx, x, y, sc, ch, jerseyCol, opts) {
+    opts = opts || {};
+    var f = opts.facing || 1;
+    var walk = opts.walk || 0;
+    var bob = Math.abs(Math.sin(walk * 10)) * 2.5;
+    ctx.save();
+    ctx.translate(x, y - bob);
+    ctx.scale(sc, sc);
+
+    // 1. Drop Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath(); ctx.ellipse(0, 20, 14, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 2. Special Full-Body Mandu Character (안민준: 왕만두!)
+    if (ch.style === 'mandu') {
+      var legM = Math.sin(walk * 10) * 4;
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-5, 11); ctx.lineTo(-5 - legM, 18); ctx.moveTo(5, 11); ctx.lineTo(5 + legM, 18); ctx.stroke();
+      // Plump Steamed Bun Body/Head
+      ctx.fillStyle = '#fffbeb'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, -3, 18, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Top Mandu Pleated Pinch (꼬다리)
+      ctx.beginPath(); ctx.moveTo(-6, -18); ctx.quadraticCurveTo(0, -28, 6, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-2, -22); ctx.lineTo(-4, -14); ctx.moveTo(2, -22); ctx.lineTo(4, -14); ctx.moveTo(0, -23); ctx.lineTo(0, -13); ctx.stroke();
+      // Cute Rosy Cheeks, Eyes, Smile
+      ctx.fillStyle = 'rgba(244,114,182,0.55)';
+      ctx.beginPath(); ctx.arc(-9, -1, 3, 0, Math.PI * 2); ctx.arc(9, -1, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(-5 + f * 1.5, -5, 2.3, 0, Math.PI * 2); ctx.arc(5 + f * 1.5, -5, 2.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-5.6 + f * 1.5, -5.8, 0.8, 0, Math.PI * 2); ctx.arc(4.4 + f * 1.5, -5.8, 0.8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(f * 1.5, -1.5, 2.5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      // Team color badge at bottom
+      ctx.fillStyle = jerseyCol || '#0284c7';
+      ctx.beginPath(); ctx.arc(0, 7, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    // 3. Legs & Sneakers (+ 신예서 White Leg Cast!)
+    var leg = Math.sin(walk * 10) * 4.5;
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-4.5, 11); ctx.lineTo(-4.5 - leg, 18.5); ctx.stroke();
+    if (ch.acc === 'cast') {
+      // Prominent White Leg Cast on Right Leg
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.moveTo(4.5, 10.5); ctx.lineTo(4.5 + leg, 18.5); ctx.stroke();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(2, 13); ctx.lineTo(7, 13); ctx.moveTo(2, 16); ctx.lineTo(7, 16); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(4.5, 11); ctx.lineTo(4.5 + leg, 18.5); ctx.stroke();
+    }
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-4.5 - leg, 19, 2.6, 0, Math.PI * 2); ctx.arc(4.5 + leg, 19, 2.6, 0, Math.PI * 2); ctx.fill();
+
+    // 4. Signature Outfits (Priority over generic team jersey)
+    var out = ch.outfit || 'team';
+    var bodyCol = jerseyCol || '#0284c7';
+    if (out === 'nike' || out === 'adidas' || out === 'allblack') bodyCol = '#0f172a';
+    else if (out === 'jeonbuk') bodyCol = '#15803d';
+    else if (out === 'peter') bodyCol = '#2563eb';
+    else if (out === 'baseball') bodyCol = '#1e3a8a';
+    else if (out === 'tomato') bodyCol = '#dc2626';
+    else if (out === 'suit') bodyCol = '#1e293b';
+    else if (out === 'cat') bodyCol = '#fff7ed';
+
+    ctx.fillStyle = bodyCol;
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.8;
+    rRect(ctx, -11, -2, 22, 15, 6); ctx.fill(); ctx.stroke();
+
+    // Outfit Details
+    if (out === 'nike') {
+      // White Nike Swoosh
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-4, 4); ctx.quadraticCurveTo(-1, 8, 6, 2); ctx.stroke();
+    } else if (out === 'adidas') {
+      // White 3 Stripes on shoulders/sleeves
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-9, -1); ctx.lineTo(-9, 7); ctx.moveTo(-6.5, -1); ctx.lineTo(-6.5, 7);
+      ctx.moveTo(9, -1); ctx.lineTo(9, 7); ctx.moveTo(6.5, -1); ctx.lineTo(6.5, 7);
+      ctx.stroke();
+    } else if (out === 'jeonbuk') {
+      // Neon green stripes
+      ctx.fillStyle = '#a3e635'; ctx.fillRect(-10, 2, 20, 3); ctx.fillRect(-2, -2, 4, 15);
+    } else if (out === 'peter') {
+      // Peter Rabbit Blue Jacket Brass Buttons
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(0, 2, 1.8, 0, Math.PI * 2); ctx.arc(0, 7, 1.8, 0, Math.PI * 2); ctx.fill();
+    } else if (out === 'baseball' || out === 'tball') {
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(0, 13); ctx.stroke();
+    } else if (out === 'suit') {
+      // Teacher Suit Lapel & Red Tie
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(0, 6); ctx.lineTo(4, -2); ctx.fill();
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-1.2, 1, 2.4, 8);
+    } else if (out === 'team' || out === 'star') {
+      ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fillRect(-10, 3, 20, 3);
+    }
+
+    // Cat Tail (쫑이)
+    if (ch.style === 'cat') {
+      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(-f * 10, 9); ctx.quadraticCurveTo(-f * 20, 1, -f * 15, -6); ctx.stroke();
+    }
+
+    // 5. Back Hair Layer
+    ctx.fillStyle = ch.hair || '#1e293b';
+    if (ch.style === 'long' || ch.style === 'wavy') {
+      ctx.beginPath(); ctx.ellipse(0, -8, 15, 16, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (ch.style === 'bob') {
+      ctx.beginPath(); ctx.ellipse(0, -10, 14.5, 12, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (ch.style === 'twintail' || ch.style === 'braids') {
+      ctx.beginPath(); ctx.ellipse(-15, -6, 4.5, 10, 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(15, -6, 4.5, 10, -0.22, 0, Math.PI * 2); ctx.fill();
+    } else if (ch.style === 'ponytail') {
+      ctx.beginPath(); ctx.ellipse(-f * 13, -15, 5, 10, f * 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 6. Head (Eyes NEVER obscured)
+    var skinCol = ch.style === 'cat' ? '#fff7ed' : (ch.style === 'rabbit' ? '#d6a77a' : (opts.hulk ? '#86efac' : '#fde2c4'));
+    ctx.fillStyle = skinCol;
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(0, -12, 13.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Cat calico patches & bell collar
+    if (ch.style === 'cat') {
+      ctx.fillStyle = '#fdba74'; ctx.beginPath(); ctx.arc(-7, -18, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(7, -18, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-8, -1, 16, 3.5);
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, 2.5, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    // Rabbit snout & whiskers (신지윤: 피터래빗!)
+    if (ch.style === 'rabbit') {
+      ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.ellipse(f * 1.5, -8, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(f * 1.5, -9.2, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#5c3a21'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-11, -9); ctx.lineTo(-6, -8.5); ctx.moveTo(-11, -7); ctx.lineTo(-6, -7.5);
+      ctx.moveTo(11, -9); ctx.lineTo(6, -8.5); ctx.moveTo(11, -7); ctx.lineTo(6, -7.5);
+      ctx.stroke();
+    }
+
+    // Rosy Cheeks
+    ctx.fillStyle = ch.acc === 'tomato' ? 'rgba(239,68,68,0.65)' : 'rgba(244,114,182,0.5)';
+    var cr = ch.acc === 'chubby' ? 3.6 : 2.5;
+    ctx.beginPath(); ctx.arc(-7, -8.5, cr, 0, Math.PI * 2); ctx.arc(7, -8.5, cr, 0, Math.PI * 2); ctx.fill();
+
+    // Eyes
+    var ex = f * 2;
+    ctx.fillStyle = '#0f172a';
+    if (opts.strained) {
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-6 + ex, -13); ctx.lineTo(-2 + ex, -10.5); ctx.moveTo(6 + ex, -13); ctx.lineTo(2 + ex, -10.5); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(-4.5 + ex, -11.5, 2.4, 0, Math.PI * 2); ctx.fill();
+      if (ch.face === 'wink') {
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(4.5 + ex, -11.5, 2.4, Math.PI, 0); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(4.5 + ex, -11.5, 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-5.2 + ex, -12.4, 0.9, 0, Math.PI * 2); ctx.fill();
+      if (ch.face !== 'wink') { ctx.beginPath(); ctx.arc(3.8 + ex, -12.4, 0.9, 0, Math.PI * 2); ctx.fill(); }
+    }
+
+    // Mouth
+    ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.4;
+    if (ch.face === 'grin') {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex, -7.5, 3.2, 0, Math.PI); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(ex, -7.8, 2.3, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    }
+
+    // 7. Top Hair & Ears (Strictly above eye line -15)
+    ctx.fillStyle = ch.hair || '#1e293b';
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+    if (ch.style === 'bald') {
+      // 송준호: 매끈한 빡빡이 반짝이 하이라이트!
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.ellipse(-4, -20, 4, 2, -0.3, 0, Math.PI * 2); ctx.fill();
+    } else if (ch.style === 'rabbit') {
+      // 신지윤: 길쭉한 갈색 피터래빗 토끼 귀!
+      ctx.fillStyle = '#a16207';
+      ctx.beginPath(); ctx.ellipse(-6, -31, 4.2, 11, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(6, -31, 4.2, 11, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f9a8d4';
+      ctx.beginPath(); ctx.ellipse(-6, -31, 2, 7.5, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(6, -31, 2, 7.5, 0.15, 0, Math.PI * 2); ctx.fill();
+    } else if (ch.style === 'cat') {
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath(); ctx.moveTo(-12, -17); ctx.lineTo(-8, -29); ctx.lineTo(-2, -21); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(12, -17); ctx.lineTo(8, -29); ctx.lineTo(2, -21); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f9a8d4';
+      ctx.beginPath(); ctx.moveTo(-10, -19); ctx.lineTo(-8, -26); ctx.lineTo(-4, -21); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(10, -19); ctx.lineTo(8, -26); ctx.lineTo(4, -21); ctx.fill();
+    } else if (ch.style === 'bowl') {
+      // 박상원: 귀여운 바가지머리
+      ctx.beginPath(); ctx.arc(0, -15, 14.5, Math.PI, 0); ctx.fill();
+      ctx.fillRect(-14.5, -18, 29, 4.5);
+    } else if (ch.style === 'spiky') {
+      ctx.beginPath(); ctx.arc(0, -16, 13.5, Math.PI, 0); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-12, -21); ctx.lineTo(-7, -31); ctx.lineTo(-2, -23); ctx.lineTo(3, -32); ctx.lineTo(8, -23); ctx.lineTo(13, -29); ctx.lineTo(13, -18); ctx.fill();
+    } else if (ch.style === 'perm') {
+      for (var pi = -10; pi <= 10; pi += 5) { ctx.beginPath(); ctx.arc(pi, -23, 5.8, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      ctx.beginPath(); ctx.arc(0, -16, 13.5, Math.PI, 0); ctx.fill();
+    }
+
+    // 8. Signature Accessories
+    var acc = ch.acc || 'none';
+    if (acc === 'redband') {
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-13, -20.5, 26, 4);
+    } else if (acc === 'mole') {
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.arc(-9, -26, 4.5, 0, Math.PI * 2); ctx.arc(9, -26, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (acc === 'tball' || acc === 'blackcap') {
+      ctx.fillStyle = acc === 'blackcap' ? '#0f172a' : '#2563eb';
+      ctx.beginPath(); ctx.arc(0, -18, 13.8, Math.PI, 0); ctx.fill();
+      ctx.fillRect(f > 0 ? -2 : -18, -19, 20, 4);
+      if (acc === 'tball') { ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(f * 3, -23, 2.5, 0, Math.PI * 2); ctx.fill(); }
+    } else if (acc === 'bolt') {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.moveTo(-2, -28); ctx.lineTo(5, -28); ctx.lineTo(1, -22); ctx.lineTo(6, -22); ctx.lineTo(-2, -15); ctx.fill();
+    } else if (acc === 'samguk') {
+      ctx.fillStyle = '#facc15'; ctx.fillRect(-12, -21, 24, 3.5);
+      ctx.beginPath(); ctx.moveTo(-5, -21); ctx.lineTo(0, -29); ctx.lineTo(5, -21); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-4, -27); ctx.quadraticCurveTo(-16, -37, -20, -26); ctx.moveTo(4, -27); ctx.quadraticCurveTo(16, -37, 20, -26); ctx.stroke();
+    } else if (acc === 'twinrib') {
+      ctx.fillStyle = '#ec4899';
+      ctx.beginPath(); ctx.arc(-12, -21, 4, 0, Math.PI * 2); ctx.arc(12, -21, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (acc === 'starclip') {
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(9, -22, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (acc === 'baduk') {
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(-4.5 + ex, -11.5, 4, 0, Math.PI * 2); ctx.arc(4.5 + ex, -11.5, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(-13, 6, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(13, 6, 3.2, 0, Math.PI * 2); ctx.fill();
+    } else if (acc === 'chopstick') {
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(6, -24); ctx.lineTo(18, -32); ctx.moveTo(8, -21); ctx.lineTo(19, -28); ctx.stroke();
+    } else if (acc === 'tomato') {
+      // 이채은: 초록 토마토 꼭지!
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(-7, -23); ctx.lineTo(-2, -28); ctx.lineTo(0, -34); ctx.lineTo(2, -28); ctx.lineTo(7, -23); ctx.closePath(); ctx.fill();
+    } else if (acc === 'mintrib') {
+      ctx.fillStyle = '#2dd4bf'; ctx.beginPath(); ctx.arc(9, -22, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (acc === 'dog') {
+      // 하선우: 귀여운 강아지 동반 포인트
+      ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.arc(f * 14, 14, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(f * 15.5, 13.5, 1.2, 0, Math.PI * 2); ctx.fill();
+    } else if (acc === 'flame') {
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.moveTo(6, -21); ctx.lineTo(10, -31); ctx.lineTo(13, -23); ctx.lineTo(16, -28); ctx.lineTo(14, -19); ctx.fill();
+    } else if (acc === 'nightcap') {
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(-12, -20); ctx.lineTo(6, -34); ctx.lineTo(13, -19); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(6, -34, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else if (acc === 'goggles') {
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-12, -23, 24, 5);
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(-5, -20.5, 3.5, 0, Math.PI * 2); ctx.arc(5, -20.5, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else if (acc === 'chef') {
+      ctx.fillStyle = '#fff'; ctx.fillRect(-13, -22, 26, 5); ctx.beginPath(); ctx.arc(0, -25, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawChibiPortrait(cv, ch, col) {
+    var ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    drawChibi(ctx, cv.width / 2, cv.height / 2 + 13, 1.15, ch, col, { facing: 1 });
+  }
+
+  /* ==================== 7. UI SCREENS RENDER ==================== */
+  function buildCharCard(ch, isSel, isCapLock, onClick) {
+    var card = document.createElement('div');
+    card.className = 'c-card' + (isSel ? ' sel' : '') + (isCapLock ? ' cap-lock' : '');
+    var cv = document.createElement('canvas');
+    cv.width = 64; cv.height = 64;
+    var nm = document.createElement('div'); nm.className = 'c-name'; nm.textContent = ch.name;
+    var sk = document.createElement('div'); sk.className = 'c-skill'; sk.textContent = ch.desc;
+    card.appendChild(cv); card.appendChild(nm); card.appendChild(sk);
+    if (isCapLock) {
+      var b = document.createElement('div'); b.className = 'c-badge'; b.textContent = '주장';
+      card.appendChild(b);
+    }
+    drawChibiPortrait(cv, ch, COLORS[state.colIdx].main);
+    card.onclick = onClick;
+    return card;
+  }
+
+  function renderCaptainGrid() {
+    var grid = document.getElementById('capGrid'); grid.innerHTML = '';
+    for (var i = 0; i < ROSTER.length; i++) {
+      (function (idx) {
+        grid.appendChild(buildCharCard(ROSTER[idx], state.capId === idx, false, function () {
+          state.capId = idx; saveSet('bn_cap', idx); audio.play('beep'); renderCaptainGrid();
+        }));
+      })(i);
+    }
+  }
+
+  function renderCustom() {
+    var cSw = document.getElementById('colorSwatches'); cSw.innerHTML = '';
+    COLORS.forEach(function (c, i) {
+      var d = document.createElement('div');
+      d.className = 'swatch' + (state.colIdx === i ? ' sel' : '');
+      d.style.background = c.main;
+      d.onclick = function () { state.colIdx = i; saveSet('bn_col', i); audio.play('beep'); renderCustom(); };
+      cSw.appendChild(d);
+    });
+    var eSw = document.getElementById('emblemSwatches'); eSw.innerHTML = '';
+    EMBLEMS.forEach(function (em, i) {
+      var d = document.createElement('div');
+      d.className = 'swatch' + (state.embIdx === i ? ' sel' : '');
+      d.style.background = '#1e293b'; d.textContent = em;
+      d.onclick = function () { state.embIdx = i; saveSet('bn_emb', i); audio.play('beep'); renderCustom(); };
+      eSw.appendChild(d);
+    });
+    var cv = document.getElementById('custCv'), ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, 220, 220);
+    ctx.fillStyle = COLORS[state.colIdx].main;
+    ctx.globalAlpha = 0.2; ctx.beginPath(); ctx.arc(110, 118, 78, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    drawChibi(ctx, 110, 134, 3.2, ROSTER[state.capId], COLORS[state.colIdx].main, { facing: 1 });
+    document.getElementById('custTeamName').textContent = EMBLEMS[state.embIdx] + ' 5-4 빛나국';
+    document.getElementById('custCapName').textContent = '주장: ' + ROSTER[state.capId].name + ' (' + ROSTER[state.capId].skill + ')';
+  }
+
+  function renderStageGrid() {
+    var grid = document.getElementById('stageGrid'); grid.innerHTML = '';
+    STAGES.forEach(function (st) {
+      var locked = st.n > state.unlocked;
+      var cleared = !!state.cleared[st.n];
+      var d = document.createElement('div');
+      d.className = 'st-card' + (locked ? ' locked' : '') + (cleared ? ' cleared' : (st.n === state.unlocked ? ' next' : ''));
+      var top = document.createElement('div'); top.className = 'st-top';
+      top.innerHTML = '<span class="st-ch">' + st.ch + ' · ' + st.n + '</span><span class="st-mode">' + st.size + 'v' + st.size + '</span>';
+      var nm = document.createElement('div'); nm.className = 'st-name'; nm.textContent = st.name;
+      var ac = document.createElement('div'); ac.className = 'st-ace'; ac.textContent = (cleared ? '✅ ' : '⚔ ') + st.ultName;
+      d.appendChild(top); d.appendChild(nm); d.appendChild(ac);
+      if (!locked) {
+        d.onclick = function () { state.curStage = st.n; audio.play('beep'); startStory(st); };
+      }
+      grid.appendChild(d);
+    });
+  }
+
+  /* ==================== 8. STORY CUTSCENE ==================== */
+  var story = { turns: [], idx: 0, charIdx: 0, st: null, timer: null };
+
+  function drawStoryBg(ctx, bgIdx) {
+    var palettes = [
+      ['#fef3c7', '#fde68a', '#d97706'], ['#bae6fd', '#7dd3fc', '#86efac'], ['#fdba74', '#fb923c', '#475569'],
+      ['#e2e8f0', '#cbd5e1', '#94a3b8'], ['#e0e7ff', '#c7d2fe', '#64748b'], ['#fde68a', '#f59e0b', '#b45309'],
+      ['#38bdf8', '#0284c7', '#334155'], ['#7dd3fc', '#0284c7', '#fde047'], ['#c7d2fe', '#4f46e5', '#1e1b4b'],
+      ['#312e81', '#1e1b4b', '#0f172a']
+    ];
+    var p = palettes[bgIdx % palettes.length];
+    var g = ctx.createLinearGradient(0, 0, 0, 470);
+    g.addColorStop(0, p[0]); g.addColorStop(0.65, p[1]); g.addColorStop(1, p[2]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 920, 470);
+    ctx.fillStyle = 'rgba(15,23,42,0.28)'; ctx.fillRect(0, 310, 920, 160);
+    if (bgIdx === 0) { ctx.fillStyle = '#14532d'; rRect(ctx, 260, 56, 400, 150, 8); ctx.fill(); }
+    else if (bgIdx === 7) { ctx.fillStyle = '#0369a1'; ctx.fillRect(0, 230, 920, 90); }
+    else if (bgIdx === 9) {
+      ctx.fillStyle = 'rgba(253,224,71,0.18)';
+      for (var i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(120 + i * 170, 50, 45, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+
+  function renderStoryFrame() {
+    var cv = document.getElementById('storyCv'), ctx = cv.getContext('2d');
+    drawStoryBg(ctx, story.st.bg);
+    var t = story.turns[story.idx];
+    if (!t) return;
+    var teacherCh = { hair: '#292524', style: 'perm', acc: 'none', outfit: 'suit', face: 'grin' };
+    var rivalCh = { hair: story.st.hair, style: 'spiky', acc: story.st.acc, outfit: 'team', face: 'fierce' };
+    var leftCh = ROSTER[state.capId];
+    if (t.who === 'teacher') leftCh = teacherCh;
+    else if (t.who === 'cat') leftCh = ROSTER[23];
+    else if (t.who === 'jiyoon') leftCh = ROSTER[14];
+    else if (t.who === 'minjun') leftCh = ROSTER[15];
+    else if (t.who === 'liyun') leftCh = ROSTER[4];
+    else if (t.who === 'sua') leftCh = ROSTER[19];
+
+    drawChibi(ctx, 220, 265, t.side === 'left' ? 3.4 : 2.7, leftCh, COLORS[state.colIdx].main, { facing: 1 });
+    drawChibi(ctx, 700, 265, t.side === 'right' ? 3.4 : 2.7, rivalCh, story.st.col, { facing: -1 });
+    var bx = t.side === 'left' ? 288 : 632;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, 134, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t.emo, bx, 142);
+  }
+
+  function startStory(st) {
+    story.st = st; story.turns = buildStoryTurns(st); story.idx = 0;
+    document.getElementById('storyLoc').textContent = '📍 ' + BG_NAMES[st.bg] + ' — ' + st.name;
+    showScreen('storyScene');
+    audio.startBgm('story');
+    showStoryTurn();
+  }
+
+  function showStoryTurn() {
+    if (story.timer) clearInterval(story.timer);
+    if (story.idx >= story.turns.length) { openTeamSelect(); return; }
+    var t = story.turns[story.idx];
+    document.getElementById('storySpk').textContent = t.emo + ' ' + t.spk;
+    document.getElementById('storyProg').textContent = (story.idx + 1) + ' / ' + story.turns.length;
+    var txtEl = document.getElementById('storyTxt');
+    story.charIdx = 0; txtEl.textContent = '';
+    renderStoryFrame();
+    story.timer = setInterval(function () {
+      story.charIdx += 2;
+      txtEl.textContent = t.txt.slice(0, story.charIdx);
+      if (story.charIdx >= t.txt.length) { clearInterval(story.timer); story.timer = null; }
+    }, 22);
+  }
+
+  function advanceStory() {
+    if (story.timer) {
+      clearInterval(story.timer); story.timer = null;
+      document.getElementById('storyTxt').textContent = story.turns[story.idx].txt;
+    } else {
+      story.idx++; showStoryTurn();
+    }
+  }
+
+  function openTeamSelect() {
+    var st = STAGES[state.curStage - 1];
+    state.selectedIds = [state.capId];
+    for (var i = 0; i < ROSTER.length && state.selectedIds.length < st.size; i++) {
+      if (i !== state.capId) state.selectedIds.push(i);
+    }
+    showScreen('teamScene');
+  }
+
+  function renderTeamGrid() {
+    var st = STAGES[state.curStage - 1];
+    document.getElementById('teamHdrTitle').textContent = '🤝 출전 팀원 선택 (' + st.size + 'v' + st.size + ' · ' + st.name + ')';
+    document.getElementById('teamHdrSub').textContent = '주장 포함 ' + state.selectedIds.length + ' / ' + st.size + '명 선택됨';
+    var grid = document.getElementById('teamGrid'); grid.innerHTML = '';
+    for (var i = 0; i < ROSTER.length; i++) {
+      (function (idx) {
+        var isCap = idx === state.capId;
+        var isSel = state.selectedIds.indexOf(idx) !== -1;
+        grid.appendChild(buildCharCard(ROSTER[idx], isSel, isCap, function () {
+          if (isCap) return;
+          var pos = state.selectedIds.indexOf(idx);
+          if (pos !== -1) state.selectedIds.splice(pos, 1);
+          else if (state.selectedIds.length < st.size) state.selectedIds.push(idx);
+          audio.play('beep');
+          renderTeamGrid();
+        }));
+      })(i);
+    }
+  }
+
+  /* ==================== 9. MATCH ENGINE ==================== */
+  var CT = { w: 920, h: 470, left: 105, right: 815, mid: 460, top: 125, bottom: 420 };
+  var game = {
+    on: false, phase: 'jumpball', stage: null,
+    players: [], ball: null, sparks: [], rings: [], pops: [],
+    projs: [], zones: [], summons: [], walls: [], bursts: [],
+    ctrlId: null, manualLockTimer: 0, lastSwitchAt: 0, lastPassAt: 0, lastBallHalf: 0, switchRing: null,
+    matchT: 0, timer: 90, overtime: 0, enrageLv: 0, lastTickSec: 6, enrageBannerT: 0,
+    shake: 0, jb: { t: 0, apex: 1.0, pJmp: false, pDiff: 99, eDiff: 0.16, done: false },
+    cutin: { active: false, t: 0, dur: 0.65, pId: null, dx: 1, dy: 0, ch: null, col: '#facc15', team: 'left' }
+  };
+
+  var input = {
+    keys: {}, joyX: 0, joyY: 0,
+    aimActive: false, aimUlt: false, aimX: 0, aimY: 0, aimCancel: false
+  };
+
+  function byId(id) {
+    for (var i = 0; i < game.players.length; i++) if (game.players[i].id === id) return game.players[i];
+    return null;
+  }
+  function addPop(x, y, txt, col, sz) { game.pops.push({ x: x, y: y, txt: txt, col: col || '#fff', sz: sz || 15, t: 1.05 }); }
+  function addRing(x, y, maxR, col, lw) { game.rings.push({ x: x, y: y, r: 8, maxR: maxR || 95, col: col || '#fde047', lw: lw || 5, t: 0.42, maxT: 0.42 }); }
+  function addSparks(x, y, n, col, spdMax) {
+    var sm = spdMax || 220;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, s = 60 + Math.random() * sm;
+      game.sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, col: col || '#fde047', sz: 3 + Math.random() * 3.5, t: 0.32 + Math.random() * 0.28 });
+    }
+  }
+
+  function mkPlayer(id, team, ch, x, y, col) {
+    return {
+      id: id, team: team, ch: ch, x: x, y: y, z: 0, vz: 0, vx: 0, vy: 0,
+      col: col, facing: team === 'left' ? 1 : -1, zone: 'infield',
+      hp: 100, ult: 0, walk: 0,
+      catchT: 0, whiffT: 0, stunT: 0, ambushT: 0, aiT: 0.4 + Math.random() * 0.3,
+      hasteT: 0, slowT: 0, hulkT: 0, samgukT: 0,
+      teleT: 0, teleName: '', teleDx: 0, teleDy: 0
+    };
+  }
+
+  function startMatch() {
+    var st = STAGES[state.curStage - 1];
+    game.stage = st; game.on = true; game.phase = 'jumpball';
+    game.players = []; game.sparks = []; game.rings = []; game.pops = [];
+    game.projs = []; game.zones = []; game.summons = []; game.walls = []; game.bursts = [];
+    game.matchT = 0; game.timer = 90; game.overtime = 0; game.enrageLv = 0; game.lastTickSec = 6; game.enrageBannerT = 0;
+    game.manualLockTimer = 0; game.lastBallHalf = 0; game.switchRing = null; game.shake = 0;
+    game.cutin.active = false;
+    game.jb = { t: 0, apex: 1.0, pJmp: false, pDiff: 99, eDiff: Math.max(0.07, 0.22 - st.n * 0.007), done: false };
+
+    var n = st.size, midIdx = Math.floor(n / 2);
+    var ys = n === 3 ? [190, 272, 355] : [162, 217, 272, 327, 382];
+    var tc = COLORS[state.colIdx].main;
+    for (var i = 0; i < n; i++) {
+      var cid = state.selectedIds[i] !== undefined ? state.selectedIds[i] : i;
+      var lx = (i === midIdx) ? CT.mid - 46 : (i % 2 === 0 ? 195 : 295);
+      game.players.push(mkPlayer('L' + i, 'left', ROSTER[cid], lx, ys[i], tc));
+    }
+    for (var j = 0; j < n; j++) {
+      var rx = (j === midIdx) ? CT.mid + 46 : (j % 2 === 0 ? 725 : 625);
+      var ename = j === midIdx ? st.ace : (st.opp + ' #' + (j + 1));
+      var ech = {
+        name: ename, hair: j === midIdx ? st.hair : '#1e293b',
+        style: j === midIdx ? 'spiky' : (j % 2 ? 'short' : 'stylish'),
+        acc: j === midIdx ? st.acc : 'none', outfit: 'team', face: 'fierce',
+        skill: st.ultName, ult: st.ult, uCol: st.col
+      };
+      game.players.push(mkPlayer('R' + j, 'right', ech, rx, ys[j], st.col));
+    }
+    game.ctrlId = 'L' + midIdx;
+    game.ball = {
+      state: 'jumpball', x: CT.mid, y: 272, z: 20, vx: 0, vy: 0, vz: 0,
+      holderId: null, ownerTeam: null, dmg: 24, isUlt: false, isAmbush: false,
+      isPass: false, passTarget: null, passTrail: [],
+      col: '#f97316', oobT: 0, freeT: 0
+    };
+
+    document.getElementById('hudLeftTeam').textContent = EMBLEMS[state.embIdx] + ' 5-4 빛나국';
+    document.getElementById('hudRightTeam').textContent = st.name;
+    var tEl = document.getElementById('hudTimer'); tEl.className = 'timer-pill'; tEl.textContent = '01:30';
+    document.getElementById('resultOverlay').classList.remove('show');
+    showScreen('matchScene');
+    audio.init(); audio.startBgm('battle'); audio.play('whistle');
+    updateHud();
+  }
+
+  function updateHud() {
+    var lCnt = 0, rCnt = 0, allyCount = 0;
+    for (var i = 0; i < game.players.length; i++) {
+      var p = game.players[i];
+      if (p.team === 'left') allyCount++;
+      if (p.zone === 'infield') { if (p.team === 'left') lCnt++; else rCnt++; }
+    }
+    document.getElementById('hudLeftCnt').textContent = lCnt;
+    document.getElementById('hudRightCnt').textContent = rCnt;
+    var cp = byId(game.ctrlId);
+    if (cp) {
+      document.getElementById('hudCtrlBadge').textContent = '조종: ' + cp.ch.name + ' (' + (cp.zone === 'infield' ? '내야' : '외야') + ')';
+      var hasBall = game.ball && game.ball.state === 'held' && game.ball.holderId === cp.id;
+
+      // Pass button state
+      var passBtn = document.getElementById('btnPass');
+      passBtn.classList.toggle('pass-ready', !!(hasBall && allyCount > 1));
+
+      // Ult Stick strict ball-holding state
+      var arc = document.getElementById('ultArc');
+      if (arc) arc.setAttribute('stroke-dashoffset', String(245 * (1 - cp.ult / 100)));
+      var uBtn = document.getElementById('stickUlt'), uLbl = document.getElementById('ultLbl');
+      uBtn.classList.remove('ready', 'need-ball');
+      if (cp.ult >= 100 && hasBall) {
+        uBtn.classList.add('ready'); uLbl.textContent = '⚡필살기!';
+      } else if (cp.ult >= 100 && !hasBall) {
+        uBtn.classList.add('need-ball'); uLbl.textContent = '🏐공 필요';
+      } else {
+        uLbl.textContent = '⚡' + Math.floor(cp.ult) + '%';
+      }
+
+      // Main Stick
+      var mBtn = document.getElementById('stickMain'), mLbl = document.getElementById('mainLbl');
+      var incoming = game.ball && game.ball.state === 'live' && game.ball.ownerTeam === 'right' && dist(cp.x, cp.y, game.ball.x, game.ball.y) < 165;
+      mBtn.classList.toggle('catch-glow', !hasBall && incoming);
+      mLbl.textContent = hasBall ? '조준·슛' : '잡기';
+    }
+  }
+
+  /* ==================== 10. PLAYER SWITCH & SMART HIGH-LOB PASS ==================== */
+  function switchPlayer(manual) {
+    var now = Date.now();
+    if (manual && now - game.lastSwitchAt < 220) return;
+    var allies = [];
+    for (var i = 0; i < game.players.length; i++) if (game.players[i].team === 'left') allies.push(game.players[i]);
+    if (allies.length <= 1) return;
+    allies.sort(function (a, b) {
+      if (a.zone !== b.zone) return a.zone === 'infield' ? -1 : 1;
+      return a.id < b.id ? -1 : 1;
+    });
+    var curIdx = -1;
+    for (var j = 0; j < allies.length; j++) if (allies[j].id === game.ctrlId) { curIdx = j; break; }
+    var next = allies[(curIdx + 1) % allies.length];
+    game.ctrlId = next.id; next.vx = 0; next.vy = 0;
+    if (manual) {
+      game.lastSwitchAt = now;
+      game.manualLockTimer = 3.5;
+      audio.play('beep');
+      game.switchRing = { x: next.x, y: next.y, r: 12, t: 0.45, col: next.zone === 'infield' ? '#38bdf8' : '#facc15' };
+      addPop(next.x, next.y - 54, '🔄 ' + next.ch.name + ' (' + (next.zone === 'infield' ? '내야' : '외야') + ')', '#4ade80', 14);
+    }
+    updateHud();
+  }
+
+  function doPass(p, isManual) {
+    var now = Date.now();
+    if (isManual && now - game.lastPassAt < 220) return;
+    var b = game.ball;
+    if (!b || b.state !== 'held' || b.holderId !== p.id) return;
+
+    // Smart Target: Infield -> Outfield first (backstab combo!), else best Infield. Outfield -> closest Infield.
+    var tgt = null, bestScore = 1e9;
+    var wantZone = p.zone === 'infield' ? 'outfield' : 'infield';
+    for (var i = 0; i < game.players.length; i++) {
+      var al = game.players[i];
+      if (al.team === p.team && al.id !== p.id && al.zone === wantZone) {
+        var d = dist(p.x, p.y, al.x, al.y);
+        if (d < bestScore) { bestScore = d; tgt = al; }
+      }
+    }
+    if (!tgt) {
+      bestScore = 1e9;
+      for (var j = 0; j < game.players.length; j++) {
+        var al2 = game.players[j];
+        if (al2.team === p.team && al2.id !== p.id) {
+          var d2 = dist(p.x, p.y, al2.x, al2.y);
+          if (d2 < bestScore) { bestScore = d2; tgt = al2; }
+        }
+      }
+    }
+    if (!tgt) return;
+
+    if (isManual) game.lastPassAt = now;
+    var dx = tgt.x - p.x, dy = tgt.y - p.y, dd = Math.hypot(dx, dy) || 1;
+    p.facing = dx >= 0 ? 1 : -1;
+    b.state = 'pass'; b.isPass = true; b.passTarget = tgt.id; b.passTrail = [];
+    b.holderId = null; b.ownerTeam = p.team;
+    b.x = p.x; b.y = p.y; b.z = 24;
+    b.vx = dx / dd * 460; b.vy = dy / dd * 460; b.vz = 230;
+    b.col = '#22d3ee'; b.oobT = 0; b.freeT = 0;
+    audio.play('pass');
+    addPop(p.x, p.y - 50, '🤝 패스!', '#2dd4bf', 15);
+
+    // Immediately switch player control to receiver with pulse ring
+    if (p.team === 'left') {
+      game.ctrlId = tgt.id;
+      game.manualLockTimer = 3.5;
+      game.switchRing = { x: tgt.x, y: tgt.y, r: 12, t: 0.5, col: '#2dd4bf' };
+    }
+    updateHud();
+  }
+
+  /* ==================== 11. COMBAT, STRICT ULT & CUT-IN ==================== */
+  function findBestTarget(p) {
+    var best = null, bd = 1e9;
+    for (var i = 0; i < game.players.length; i++) {
+      var e = game.players[i];
+      if (e.team !== p.team && e.zone === 'infield') {
+        var score = dist(p.x, p.y, e.x, e.y) + e.hp * 2.2;
+        if (score < bd) { bd = score; best = e; }
+      }
+    }
+    return best;
+  }
+
+  function applyDamage(p, dmg, guardBreak) {
+    if (p.zone !== 'infield') return;
+    if (p.hulkT > 0 && !guardBreak) dmg = Math.round(dmg * 0.65);
+    p.hp = Math.max(0, p.hp - dmg);
+    p.ult = Math.min(100, p.ult + 16);
+    game.shake = Math.max(game.shake, guardBreak ? 11 : 6);
+    audio.play(guardBreak ? 'crit' : 'hit');
+    addSparks(p.x, p.y, guardBreak ? 20 : 12, guardBreak ? '#fde047' : '#fb7185', 240);
+    if (guardBreak) addRing(p.x, p.y, 75, '#fde047', 4);
+    addPop(p.x, p.y - 46, (guardBreak ? '💥 ' : '-') + dmg, guardBreak ? '#fde047' : '#fb7185', guardBreak ? 18 : 15);
+    if (p.hp <= 0) {
+      p.zone = 'outfield';
+      p.x = p.team === 'left' ? CT.right + 36 : CT.left - 36;
+      p.y = clamp(p.y, CT.top + 20, CT.bottom - 20);
+      addPop(p.x, p.y - 52, 'OUT! 외야 이동', '#facc15', 15);
+      checkWin();
+    }
+  }
+
+  function checkWin() {
+    var l = 0, r = 0;
+    for (var i = 0; i < game.players.length; i++) {
+      if (game.players[i].zone === 'infield') {
+        if (game.players[i].team === 'left') l++; else r++;
+      }
+    }
+    if (l === 0 || r === 0) {
+      game.on = false;
+      var win = r === 0;
+      if (win) {
+        audio.play('win');
+        state.cleared[game.stage.n] = true;
+        if (game.stage.n >= state.unlocked && state.unlocked < 20) state.unlocked = game.stage.n + 1;
+        saveSet('bn_clr', state.cleared); saveSet('bn_unl', state.unlocked);
+      }
+      var isFinal = win && game.stage.n === 20;
+      document.getElementById('resTitle').textContent = isFinal ? '🏆 전국체전 최종 우승!!' : (win ? '🎉 승리!' : '😢 아쉽다!');
+      document.getElementById('resDesc').textContent = isFinal
+        ? '축하합니다!! 5학년 4반 빛나국과 계영일 선생님이 부산 광안리불꽃을 꺾고 전국 피구왕에 등극했습니다!!'
+        : (win ? game.stage.name + ' 팀을 멋지게 격파했습니다!' : '공을 잡았을 때 패스와 궁극기를 활용해 다시 도전해보세요!');
+      document.getElementById('btnResNext').style.display = (win && game.stage.n < 20) ? 'inline-flex' : 'none';
+      document.getElementById('resultOverlay').classList.add('show');
+    }
+  }
+
+  function spawnProj(p, dx, dy, spd, dmg, col, rad, opts) {
+    opts = opts || {};
+    var len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    game.projs.push({
+      team: p.team, ownerId: p.id, x: p.x + dx * 20, y: p.y + dy * 12,
+      vx: dx * spd, vy: dy * spd, dmg: dmg, col: col, r: rad || 12,
+      kind: opts.kind || 'normal', age: 0, maxAge: opts.maxAge || 2.3,
+      pierce: !!opts.pierce, bounces: opts.bounces || 0, chains: opts.chains || 0,
+      slow: opts.slow || 0, stun: opts.stun || 0, guardBreak: !!opts.guardBreak,
+      hitIds: {}, returned: false, trail: []
+    });
+  }
+
+  // STRICT: Ult ONLY allowed while holding the ball!
+  function triggerUltCutIn(p, dx, dy) {
+    if (game.cutin.active) return false;
+    var hasBall = game.ball && game.ball.state === 'held' && game.ball.holderId === p.id;
+    if (!hasBall) {
+      if (p.id === game.ctrlId) { audio.play('deny'); showToast('🏐 공을 잡아야 스킬을 쓸 수 있습니다!'); }
+      return false;
+    }
+    if (p.ult < 100) return false;
+
+    if (dx === undefined || dy === undefined || (dx === 0 && dy === 0)) {
+      var tg = findBestTarget(p);
+      if (tg) { dx = tg.x - p.x; dy = tg.y - p.y; } else { dx = p.facing; dy = 0; }
+    }
+    var len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    p.facing = dx >= 0 ? 1 : -1;
+    p.ult = 0;
+    game.cutin = {
+      active: true, t: 0.65, dur: 0.65, pId: p.id, dx: dx, dy: dy,
+      ch: p.ch, col: p.ch.uCol || '#facc15', team: p.team
+    };
+    audio.play('cutin');
+    addRing(p.x, p.y, 130, p.ch.uCol || '#fde047', 6);
+    addSparks(p.x, p.y, 24, p.ch.uCol || '#fde047', 260);
+    return true;
+  }
+
+  function executeUlt(p, dx, dy) {
+    var u = p.ch.ult || 'ashe_w';
+    var eMult = (p.team === 'right' && game.enrageLv > 0) ? (1 + game.enrageLv * 0.12) : 1;
+    var tgt = findBestTarget(p);
+    var enemyX = p.team === 'left' ? (CT.mid + CT.right) / 2 : (CT.left + CT.mid) / 2;
+    var tx = tgt ? tgt.x : enemyX, ty = tgt ? tgt.y : 272;
+
+    game.shake = 13;
+    audio.play(u === 'cat_paw' ? 'paw' : 'ult');
+    addRing(p.x, p.y, 110, p.ch.uCol || '#fde047', 5);
+    addSparks(p.x, p.y, 26, p.ch.uCol || '#fde047', 280);
+    addPop(p.x, p.y - 56, '⚡ ' + p.ch.skill + '!!', '#fde047', 18);
+
+    // Release held ball as powered shot
+    var b = game.ball;
+    if (b.state === 'held' && b.holderId === p.id) {
+      b.state = 'live'; b.holderId = null; b.ownerTeam = p.team; b.isPass = false;
+      b.x = p.x + dx * 20; b.y = p.y + dy * 12; b.z = 16;
+      b.vx = dx * 530 * eMult; b.vy = dy * 530 * eMult; b.vz = 15;
+      b.dmg = Math.round(32 * eMult); b.isUlt = true; b.col = p.ch.uCol || '#facc15'; b.oobT = 0; b.freeT = 0;
+    }
+
+    if (u === 'heal_haste') {
+      game.players.forEach(function (al) {
+        if (al.team === p.team && al.zone === 'infield') {
+          al.hp = Math.min(100, al.hp + 28); al.hasteT = 5.0;
+          addRing(al.x, al.y, 85, '#4ade80', 5); addSparks(al.x, al.y, 16, '#4ade80', 180);
+          addPop(al.x, al.y - 48, '+28 HP & 가속!', '#4ade80', 14);
+        }
+      });
+    } else if (u === 'reksai') {
+      if (tgt) {
+        p.x = clamp(tgt.x + (p.team === 'left' ? -48 : 48), p.team === 'left' ? CT.left + 20 : CT.mid + 20, p.team === 'left' ? CT.mid - 20 : CT.right - 20);
+        p.y = clamp(tgt.y, CT.top + 20, CT.bottom - 20);
+      }
+      addRing(p.x, p.y, 95, '#a855f7', 5);
+      spawnProj(p, dx, dy, 660, Math.round(42 * eMult), '#a855f7', 17, { guardBreak: true, stun: 0.9 });
+    } else if (u === 'lux_beam') {
+      spawnProj(p, dx, dy, 920, Math.round(44 * eMult), '#fde047', 22, { kind: 'beam', pierce: true, guardBreak: true, maxAge: 1.0 });
+    } else if (u === 'brand_bounce') {
+      spawnProj(p, dx, dy, 540, Math.round(30 * eMult), '#f97316', 16, { kind: 'brand', chains: 3, maxAge: 2.8 });
+    } else if (u === 'volley2') {
+      game.bursts.push({ pId: p.id, t: 0.05, left: 2, iv: 0.18, dx: dx, dy: dy, spd: 660, dmg: Math.round(28 * eMult), col: '#22c55e', r: 14 });
+    } else if (u === 'ashe_w') {
+      var a0 = Math.atan2(dy, dx);
+      for (var i = -2; i <= 2; i++) spawnProj(p, Math.cos(a0 + i * 0.16), Math.sin(a0 + i * 0.16), 530, Math.round(20 * eMult), '#38bdf8', 12, { kind: 'bolt', slow: 2.0 });
+    } else if (u === 'samguk') {
+      p.samgukT = 5.5;
+      game.bursts.push({ pId: p.id, t: 0.05, left: 3, iv: 0.16, dx: dx, dy: dy, spd: 600, dmg: Math.round(24 * eMult), col: '#f59e0b', r: 16, pierce: true });
+    } else if (u === 'tear_rain') {
+      game.zones.push({ team: p.team, kind: 'rain', x: tx, y: ty, r: 96, t: 3.5, tickT: 0.35, dmg: Math.round(9 * eMult), col: '#38bdf8', slow: 1.5 });
+    } else if (u === 'sion_pig') {
+      game.summons.push({ team: p.team, kind: 'pig', x: p.x + dx * 20, y: p.y, vx: (p.team === 'left' ? 1 : -1) * 440, vy: 0, t: 2.4, r: 32, dmg: Math.round(40 * eMult), hitIds: {} });
+    } else if (u === 'sona_stun') {
+      var s0 = Math.atan2(dy, dx);
+      for (var s = -1; s <= 1; s++) spawnProj(p, Math.cos(s0 + s * 0.24), Math.sin(s0 + s * 0.24), 480, Math.round(22 * eMult), '#ec4899', 18, { kind: 'wave', pierce: true, stun: 1.6, maxAge: 1.35 });
+    } else if (u === 'ahri_stars') {
+      var h0 = Math.atan2(dy, dx);
+      for (var h = -1; h <= 1; h++) spawnProj(p, Math.cos(h0 + h * 0.45), Math.sin(h0 + h * 0.45), 450, Math.round(24 * eMult), '#e879f9', 13, { kind: 'homing', maxAge: 2.6 });
+    } else if (u === 'baduk_drop') {
+      for (var bi = 0; bi < 5; bi++) {
+        game.zones.push({ team: p.team, kind: 'baduk', x: enemyX + (Math.random() - 0.5) * 220, y: CT.top + 35 + Math.random() * (CT.bottom - CT.top - 70), r: 52, t: 0.55 + bi * 0.22, dmg: Math.round(25 * eMult), col: bi % 2 === 0 ? '#0f172a' : '#f8fafc' });
+      }
+    } else if (u === 'cait_snipe') {
+      spawnProj(p, dx, dy, 690, Math.round(45 * eMult), '#ef4444', 14, { kind: 'homing', guardBreak: true, maxAge: 2.5 });
+    } else if (u === 'nasus_hulk') {
+      p.hulkT = 6.0; p.hp = Math.min(100, p.hp + 25);
+      addRing(p.x, p.y, 120, '#22c55e', 6);
+      addPop(p.x, p.y - 56, '💚 헐크 거대화!!', '#22c55e', 17);
+      spawnProj(p, dx, dy, 550, Math.round(44 * eMult), '#22c55e', 22, { guardBreak: true });
+    } else if (u === 'draven_carrot') {
+      spawnProj(p, dx, dy, 580, Math.round(32 * eMult), '#fb923c', 17, { kind: 'boomerang', pierce: true, maxAge: 2.5 });
+    } else if (u === 'ziggs_mandu') {
+      game.zones.push({ team: p.team, kind: 'mandu', x: tx, y: ty, r: 98, t: 0.72, dmg: Math.round(42 * eMult), col: '#fef08a' });
+    } else if (u === 'tibbers_bro') {
+      game.summons.push({ team: p.team, kind: 'bro', x: p.x + dx * 26, y: p.y, t: 6.0, r: 20, dmg: Math.round(16 * eMult), hitCd: 0 });
+    } else if (u === 'dance_curve') {
+      spawnProj(p, dx, dy, 510, Math.round(36 * eMult), '#f472b6', 15, { kind: 'sine', guardBreak: true, maxAge: 2.3 });
+    } else if (u === 'pinball') {
+      spawnProj(p, dx, dy, 580, Math.round(28 * eMult), '#ef4444', 14, { bounces: 4, maxAge: 3.2 });
+    } else if (u === 'ufo_strike') {
+      for (var ui = 0; ui < 3; ui++) {
+        game.zones.push({ team: p.team, kind: 'ufo', x: clamp(tx + (ui - 1) * 72, CT.left + 35, CT.right - 35), y: clamp(ty + (Math.random() - 0.5) * 80, CT.top + 35, CT.bottom - 35), r: 64, t: 0.68 + ui * 0.4, dmg: Math.round(30 * eMult), col: '#4ade80' });
+      }
+    } else if (u === 'mirror_ball') {
+      spawnProj(p, dx, dy + 0.16, 530, Math.round(28 * eMult), '#818cf8', 14, { bounces: 3, maxAge: 4.8 });
+      spawnProj(p, dx, dy - 0.16, 530, Math.round(28 * eMult), '#c084fc', 14, { bounces: 3, maxAge: 4.8 });
+    } else if (u === 'lucian_r') {
+      game.bursts.push({ pId: p.id, t: 0.04, left: 6, iv: 0.11, dx: dx, dy: dy, spd: 680, dmg: Math.round(14 * eMult), col: '#38bdf8', r: 10 });
+    } else if (u === 'yasuo_ice') {
+      game.walls.push({ team: p.team, x: p.team === 'left' ? CT.mid - 14 : CT.mid + 14, y: clamp(p.y, CT.top + 74, CT.bottom - 74), h: 152, t: 4.5 });
+      spawnProj(p, dx, dy, 550, Math.round(28 * eMult), '#7dd3fc', 15, { slow: 2.0 });
+    } else if (u === 'cat_paw') {
+      game.zones.push({ team: p.team, kind: 'paw', x: tx, y: ty, r: 108, t: 0.65, dmg: Math.round(46 * eMult), col: '#f472b6' });
+    } else if (u === 'boss_busan') {
+      var b0 = Math.atan2(dy, dx);
+      for (var fi = -3; fi <= 3; fi++) spawnProj(p, Math.cos(b0 + fi * 0.14), Math.sin(b0 + fi * 0.14), 550, Math.round(22 * eMult), fi % 2 === 0 ? '#facc15' : '#fb7185', 13, { maxAge: 2.2 });
+      game.zones.push({ team: p.team, kind: 'rain', x: tx, y: ty, r: 104, t: 3.2, tickT: 0.35, dmg: Math.round(10 * eMult), col: '#f97316', slow: 1.0 });
+    }
+  }
+
+  function throwBall(p, dx, dy, isUlt) {
+    var b = game.ball; if (!b || b.state !== 'held' || b.holderId !== p.id) return;
+    if (dx === undefined || dy === undefined || (dx === 0 && dy === 0)) {
+      var t = findBestTarget(p);
+      if (t) { dx = t.x - p.x; dy = t.y - p.y; } else { dx = p.facing; dy = 0; }
+    }
+    var len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    p.facing = dx >= 0 ? 1 : -1;
+    if (isUlt) { triggerUltCutIn(p, dx, dy); return; }
+
+    var eMult = (p.team === 'right' && game.enrageLv > 0) ? (1 + game.enrageLv * 0.12) : 1;
+    var isJump = p.z > 8, isAmb = p.ambushT > 0;
+    var spd = (isJump ? 520 : 445) * (isAmb ? 1.3 : 1) * eMult * (p.hasteT > 0 ? 1.18 : 1);
+    var dmg = Math.round((isJump ? 34 : 24) * (isAmb ? 1.15 : 1) * eMult * (p.hulkT > 0 ? 1.35 : 1));
+    b.state = 'live'; b.holderId = null; b.ownerTeam = p.team; b.isPass = false;
+    b.x = p.x + dx * 20; b.y = p.y + dy * 12; b.z = p.z + 16;
+    b.vx = dx * spd; b.vy = dy * spd; b.vz = isJump ? -25 : 22;
+    b.dmg = dmg; b.isUlt = false; b.isAmbush = isAmb;
+    b.col = p.hulkT > 0 ? '#22c55e' : (isAmb ? '#38bdf8' : (isJump ? '#ef4444' : '#f97316'));
+    b.oobT = 0; b.freeT = 0; p.ambushT = 0;
+    p.ult = Math.min(100, p.ult + 16);
+    audio.play('throw');
+    if (isAmb) addPop(p.x, p.y - 48, '⚡ 원터치 기습!', '#38bdf8', 14);
+  }
+
+  function doJump(p) {
+    if (game.phase === 'jumpball') {
+      if (p.id === game.ctrlId && !game.jb.pJmp) {
+        game.jb.pJmp = true; game.jb.pDiff = Math.abs(game.jb.t - game.jb.apex);
+        p.vz = 260; audio.play('jump');
+      }
+      return;
+    }
+    if (p.z <= 0 && p.stunT <= 0) { p.vz = 260; audio.play('jump'); }
+  }
+  function doCatch(p) { if (p.whiffT <= 0 && p.stunT <= 0) { p.catchT = 0.24; p.whiffT = 0.42; } }
+
+  /* ==================== 12. UPDATE LOOP ==================== */
+  function updateGame(rawDt) {
+    if (!game.on) return;
+
+    var dt = rawDt;
+    if (game.cutin.active) {
+      game.cutin.t -= rawDt;
+      dt = rawDt * 0.10;
+      if (game.cutin.t <= 0) {
+        game.cutin.active = false;
+        var cp = byId(game.cutin.pId);
+        if (cp) executeUlt(cp, game.cutin.dx, game.cutin.dy);
+      }
+    }
+
+    game.matchT += dt;
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - rawDt * 28);
+    if (game.manualLockTimer > 0) game.manualLockTimer = Math.max(0, game.manualLockTimer - dt);
+    if (game.enrageBannerT > 0) game.enrageBannerT = Math.max(0, game.enrageBannerT - rawDt);
+    if (game.switchRing) {
+      game.switchRing.r += rawDt * 120; game.switchRing.t -= rawDt;
+      if (game.switchRing.t <= 0) game.switchRing = null;
+    }
+
+    var b = game.ball;
+
+    // 1. Competitive Jump Ball
+    if (game.phase === 'jumpball') {
+      game.jb.t += dt;
+      var prog = Math.min(1, game.jb.t / game.jb.apex);
+      b.z = 20 + Math.sin(prog * Math.PI * 0.5) * 145;
+      for (var ji = 0; ji < game.players.length; ji++) {
+        var jp = game.players[ji];
+        if (jp.z > 0 || jp.vz > 0) { jp.z += jp.vz * dt; jp.vz -= 780 * dt; if (jp.z < 0) { jp.z = 0; jp.vz = 0; } }
+      }
+      if (game.jb.t >= game.jb.apex + 0.25 && !game.jb.done) {
+        game.jb.done = true;
+        var pWon = game.jb.pJmp && game.jb.pDiff < game.jb.eDiff;
+        var winner = pWon ? byId(game.ctrlId) : byId('R' + Math.floor(game.stage.size / 2));
+        b.state = 'held'; b.holderId = winner.id; b.ownerTeam = winner.team; b.z = 16;
+        game.phase = 'play';
+        audio.play(pWon ? 'just' : 'whistle');
+        addPop(CT.mid, 210, pWon ? '⚡ 점프볼 승리!' : '상대 선공!', pWon ? '#4ade80' : '#fb7185', 18);
+      }
+      return;
+    }
+
+    // 2. 90s Escalation Timer
+    if (game.timer > 0) {
+      game.timer = Math.max(0, game.timer - dt);
+      var sec = Math.ceil(game.timer);
+      var mm = Math.floor(sec / 60), ss = sec % 60;
+      var tEl = document.getElementById('hudTimer');
+      tEl.textContent = '0' + mm + ':' + (ss < 10 ? '0' : '') + ss;
+      if (sec <= 5 && sec > 0 && sec < game.lastTickSec) { game.lastTickSec = sec; audio.play('beep'); }
+      if (sec <= 15) tEl.className = 'timer-pill ' + (sec <= 5 ? 'danger' : 'warn');
+      if (game.timer === 0) {
+        game.enrageLv = 1; game.enrageBannerT = 3.2; game.shake = 14;
+        audio.play('roar'); audio.startBgm('fast');
+        tEl.className = 'timer-pill danger'; tEl.textContent = '🔥 강화 Lv.1';
+      }
+    } else {
+      game.overtime += dt;
+      var lv = 1 + Math.floor(game.overtime / 15);
+      if (lv > game.enrageLv) {
+        game.enrageLv = lv;
+        document.getElementById('hudTimer').textContent = '🔥 강화 Lv.' + lv;
+        addPop(CT.mid, 140, '🔥 상대 강화 Lv.' + lv + '!', '#fb7185', 16);
+      }
+    }
+
+    // 3. Discrete Auto-Switch
+    var ballHalf = b.x > CT.mid ? 1 : -1;
+    if (ballHalf !== game.lastBallHalf) {
+      game.lastBallHalf = ballHalf;
+      if (game.manualLockTimer <= 0 && b.state !== 'held' && b.state !== 'pass') {
+        var wantZone = ballHalf === 1 ? 'outfield' : 'infield';
+        var bestSw = null, bsd = 1e9;
+        for (var si = 0; si < game.players.length; si++) {
+          var sp = game.players[si];
+          if (sp.team === 'left' && sp.zone === wantZone) {
+            var d = dist(sp.x, sp.y, b.x, b.y);
+            if (d < bsd) { bsd = d; bestSw = sp; }
+          }
+        }
+        if (bestSw && bestSw.id !== game.ctrlId) {
+          game.ctrlId = bestSw.id;
+          addPop(bestSw.x, bestSw.y - 50, wantZone === 'outfield' ? '⚡ 외야 공격수!' : '🛡️ 내야 수비!', '#38bdf8', 13);
+        }
+      }
+    }
+
+    // 4. Players Update & Aggressive AI
+    var enemySpdMult = 1 + game.stage.n * 0.014 + game.enrageLv * 0.1;
+    var enemyCatchRate = clamp(0.32 + game.stage.n * 0.018 + game.enrageLv * 0.08, 0.32, 0.78);
+    var looseL = null, looseR = null, dL = 1e9, dR = 1e9;
+    if (b.state === 'loose') {
+      for (var ci = 0; ci < game.players.length; ci++) {
+        var cp2 = game.players[ci];
+        if (cp2.id === game.ctrlId) continue;
+        var inMyReach = (cp2.team === 'left' && cp2.zone === 'infield' && b.x <= CT.mid + 12) ||
+                        (cp2.team === 'right' && cp2.zone === 'infield' && b.x >= CT.mid - 12) ||
+                        (cp2.zone === 'outfield' && ((cp2.team === 'left' && b.x >= CT.mid) || (cp2.team === 'right' && b.x <= CT.mid)));
+        if (!inMyReach) continue;
+        var dc = dist(cp2.x, cp2.y, b.x, b.y);
+        if (cp2.team === 'left' && dc < dL) { dL = dc; looseL = cp2.id; }
+        if (cp2.team === 'right' && dc < dR) { dR = dc; looseR = cp2.id; }
+      }
+    }
+
+    for (var i = 0; i < game.players.length; i++) {
+      var p = game.players[i];
+      if (p.catchT > 0) p.catchT -= dt;
+      if (p.whiffT > 0) p.whiffT -= dt;
+      if (p.stunT > 0) p.stunT -= dt;
+      if (p.ambushT > 0) p.ambushT -= dt;
+      if (p.hasteT > 0) p.hasteT -= dt;
+      if (p.slowT > 0) p.slowT -= dt;
+      if (p.hulkT > 0) p.hulkT -= dt;
+      if (p.samgukT > 0) p.samgukT -= dt;
+      if (p.teleT > 0) {
+        p.teleT -= dt;
+        if (p.teleT <= 0) {
+          if (b.state === 'held' && b.holderId === p.id) triggerUltCutIn(p, p.teleDx, p.teleDy);
+          p.teleName = '';
+        }
+      }
+
+      if (p.z > 0 || p.vz > 0) {
+        p.z += p.vz * dt; p.vz -= 780 * dt;
+        if (p.z < 0) { p.z = 0; p.vz = 0; }
+      }
+      p.vx *= Math.pow(0.05, dt); p.vy *= Math.pow(0.05, dt);
+
+      var mx = 0, my = 0, chaseBoost = 1;
+      if (p.stunT <= 0 && p.teleT <= 0) {
+        if (p.id === game.ctrlId) {
+          mx = input.joyX + (input.keys.ArrowRight || input.keys.KeyD ? 1 : 0) - (input.keys.ArrowLeft || input.keys.KeyA ? 1 : 0);
+          my = input.joyY + (input.keys.ArrowDown || input.keys.KeyS ? 1 : 0) - (input.keys.ArrowUp || input.keys.KeyW ? 1 : 0);
+        } else {
+          var isEn = p.team === 'right';
+          var hasB = b.state === 'held' && b.holderId === p.id;
+          if (hasB) {
+            var advX = isEn ? CT.mid + 55 : CT.mid - 55;
+            mx = clamp((advX - p.x) / 40, -1, 1);
+            p.aiT -= dt;
+            if (p.aiT <= 0) {
+              if (p.ult >= 100 && Math.random() < (isEn ? 0.85 : 0.7)) {
+                if (isEn) {
+                  var tg = findBestTarget(p);
+                  p.teleDx = tg ? tg.x - p.x : -1; p.teleDy = tg ? tg.y - p.y : 0;
+                  p.teleT = 0.45; p.teleName = p.ch.skill;
+                  audio.play('beep');
+                } else throwBall(p, undefined, undefined, true);
+              } else if (p.zone === 'infield' && Math.random() < 0.25) {
+                doPass(p, false);
+              } else {
+                if (Math.random() < 0.42) doJump(p);
+                throwBall(p);
+              }
+              p.aiT = Math.max(0.24, 0.55 - game.enrageLv * 0.06) + Math.random() * 0.25;
+            }
+          } else if (b.state === 'loose' && (p.id === looseL || p.id === looseR)) {
+            var cdx = b.x - p.x, cdy = b.y - p.y, cl = Math.hypot(cdx, cdy) || 1;
+            mx = cdx / cl; my = cdy / cl;
+            chaseBoost = b.freeT >= 3.5 ? 1.4 : 1.25;
+          } else if (b.state === 'live' && b.ownerTeam !== p.team && p.zone === 'infield' && dist(p.x, p.y, b.x, b.y) < 135) {
+            if (Math.random() < enemyCatchRate * dt * 12) doCatch(p);
+            else { my = b.y > p.y ? -1 : 1; }
+          } else {
+            var homeX = p.zone === 'infield' ? (isEn ? 650 : 270) : (isEn ? CT.left - 36 : CT.right + 36);
+            mx = clamp((homeX - p.x) / 90, -0.5, 0.5);
+            my = Math.sin(game.matchT * 1.8 + i) * 0.35;
+          }
+        }
+      }
+
+      var ml = Math.hypot(mx, my);
+      if (ml > 1) { mx /= ml; my /= ml; }
+      if (ml > 0.1) { p.walk += dt; if (Math.abs(mx) > 0.15) p.facing = mx > 0 ? 1 : -1; }
+      var spd = (p.id === game.ctrlId ? 235 : (p.team === 'right' ? 205 * enemySpdMult : 198)) * chaseBoost;
+      if (p.hasteT > 0) spd *= 1.25;
+      if (p.slowT > 0) spd *= 0.58;
+      p.x += (mx * spd + p.vx) * dt;
+      p.y += (my * spd + p.vy) * dt;
+
+      if (p.zone === 'infield') {
+        p.x = clamp(p.x, p.team === 'left' ? CT.left + 18 : CT.mid + 18, p.team === 'left' ? CT.mid - 18 : CT.right - 18);
+        p.y = clamp(p.y, CT.top + 18, CT.bottom - 18);
+      } else {
+        p.x = clamp(p.x, p.team === 'left' ? CT.mid + 12 : 22, p.team === 'left' ? CT.w - 22 : CT.mid - 12);
+        p.y = clamp(p.y, 74, CT.h - 22);
+        var inOpp = p.team === 'left' ? (p.x < CT.right + 14 && p.y > CT.top - 10 && p.y < CT.bottom + 10) : (p.x > CT.left - 14 && p.y > CT.top - 10 && p.y < CT.bottom + 10);
+        if (inOpp) p.x = p.team === 'left' ? CT.right + 20 : CT.left - 20;
+      }
+    }
+
+    // 5. Ball Physics (including High-Lob Magnet Pass!)
+    if (b.state === 'held') {
+      var h = byId(b.holderId);
+      if (h) { b.x = h.x + h.facing * 18; b.y = h.y + 2; b.z = h.z + 14; }
+    } else if (b.state === 'pass') {
+      var pt = byId(b.passTarget);
+      if (!pt) { b.state = 'loose'; b.isPass = false; }
+      else {
+        b.passTrail.push({ x: b.x, y: b.y - b.z });
+        if (b.passTrail.length > 10) b.passTrail.shift();
+        var pdx = pt.x - b.x, pdy = pt.y - b.y, pdist = Math.hypot(pdx, pdy) || 1;
+        b.x += (pdx / pdist) * 470 * dt;
+        b.y += (pdy / pdist) * 470 * dt;
+        b.z = Math.max(16, Math.min(115, pdist * 0.42));
+        if (pdist < 34) {
+          b.state = 'held'; b.isPass = false; b.passTarget = null; b.passTrail = [];
+          b.holderId = pt.id; b.ownerTeam = pt.team; b.oobT = 0; b.freeT = 0;
+          if (pt.zone === 'outfield') pt.ambushT = 1.6;
+          if (pt.team === 'left') {
+            game.ctrlId = pt.id;
+            game.manualLockTimer = 3.5;
+            game.switchRing = { x: pt.x, y: pt.y, r: 10, t: 0.4, col: '#2dd4bf' };
+          }
+          audio.play('catch');
+          addPop(pt.x, pt.y - 50, '✨ 패스 수신!', '#2dd4bf', 14);
+        }
+      }
+    } else {
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      b.z += b.vz * dt; b.vz -= 640 * dt;
+      if (b.z <= 10) {
+        b.z = 10;
+        if (Math.abs(b.vz) > 45) b.vz = -b.vz * 0.52;
+        else { b.vz = 0; if (b.state === 'live') { b.state = 'loose'; b.isUlt = false; } }
+        b.vx *= Math.pow(0.25, dt); b.vy *= Math.pow(0.25, dt);
+      }
+      if (b.x < 18 || b.x > CT.w - 18) { b.vx = -b.vx * 0.7; b.x = clamp(b.x, 18, CT.w - 18); }
+      if (b.y < 75 || b.y > CT.h - 18) { b.vy = -b.vy * 0.7; b.y = clamp(b.y, 75, CT.h - 18); }
+
+      for (var pi = 0; pi < game.players.length; pi++) {
+        var pl = game.players[pi];
+        var hitR = b.state === 'loose' ? (pl.zone === 'infield' ? 48 : 56) : 28;
+        if (dist(b.x, b.y, pl.x, pl.y) < hitR && Math.abs(b.z - (pl.z + 14)) < 40) {
+          if (b.state === 'loose') {
+            b.state = 'held'; b.holderId = pl.id; b.ownerTeam = pl.team; b.oobT = 0; b.freeT = 0;
+            if (pl.zone === 'outfield') pl.ambushT = 1.4;
+            if (pl.team === 'left') game.ctrlId = pl.id;
+            audio.play('catch'); break;
+          } else if (b.state === 'live' && b.ownerTeam !== pl.team && pl.zone === 'infield') {
+            var backstab = (b.vx > 0 && pl.facing > 0) || (b.vx < 0 && pl.facing < 0);
+            if (!backstab && pl.catchT > 0 && !b.isUlt) {
+              var isJust = pl.catchT > 0.14;
+              b.state = 'held'; b.holderId = pl.id; b.ownerTeam = pl.team;
+              pl.ult = Math.min(100, pl.ult + (isJust ? 28 : 16));
+              if (pl.team === 'left') game.ctrlId = pl.id;
+              audio.play(isJust ? 'just' : 'catch');
+              if (isJust) addRing(pl.x, pl.y, 65, '#fde047', 4);
+              addPop(pl.x, pl.y - 50, isJust ? '✨ 저스트 캐치!' : '캐치!', isJust ? '#fde047' : '#38bdf8', 15);
+              break;
+            } else {
+              applyDamage(pl, backstab ? Math.round(b.dmg * 1.25) : b.dmg, b.isUlt || backstab);
+              if (backstab) addPop(pl.x, pl.y - 62, '💢 등 뒤 기습!', '#fb7185', 14);
+              b.state = 'loose'; b.vx = -b.vx * 0.35; b.vy = (Math.random() - 0.5) * 160; b.vz = 130; b.isUlt = false;
+              break;
+            }
+          }
+        }
+      }
+
+      if (b.state === 'loose') {
+        var oob = b.x < CT.left || b.x > CT.right || b.y < CT.top || b.y > CT.bottom;
+        if (oob) {
+          b.oobT += dt;
+          if (b.oobT >= 3.0) {
+            b.oobT = 0; b.freeT = 0;
+            b.x = clamp(b.x, CT.left + 40, CT.right - 40); b.y = clamp(b.y, CT.top + 40, CT.bottom - 40);
+            b.vx = 0; b.vy = 0; b.vz = 150;
+            audio.play('whistle'); addPop(b.x, b.y - 40, '🔄 공 복귀!', '#fde047', 15);
+          }
+        } else {
+          b.oobT = 0; b.freeT += dt;
+          if (b.freeT >= 5.0) {
+            b.freeT = 0;
+            b.x = b.x < CT.mid ? (CT.left + CT.mid) / 2 : (CT.mid + CT.right) / 2; b.y = 272;
+            b.vx = 0; b.vy = 0; b.vz = 160;
+            audio.play('whistle'); addPop(b.x, b.y - 40, '🔄 공 리셋!', '#38bdf8', 15);
+          }
+        }
+      }
+    }
+
+    // 6. Ult Entities Update
+    for (var bi = game.bursts.length - 1; bi >= 0; bi--) {
+      var br = game.bursts[bi]; br.t -= dt;
+      if (br.t <= 0) {
+        var bp = byId(br.pId);
+        if (bp) {
+          spawnProj(bp, br.dx, br.dy, br.spd, br.dmg, br.col, br.r, { pierce: !!br.pierce });
+          addSparks(bp.x + br.dx * 18, bp.y, 8, br.col, 140);
+          audio.play('throw');
+        }
+        br.left--; br.t = br.iv;
+        if (br.left <= 0) game.bursts.splice(bi, 1);
+      }
+    }
+    for (var wi = game.walls.length - 1; wi >= 0; wi--) {
+      var wl = game.walls[wi]; wl.t -= dt;
+      if (b.state === 'live' && b.ownerTeam !== wl.team && Math.abs(b.x - wl.x) < 18 && Math.abs(b.y - wl.y) < wl.h / 2) {
+        b.vx = -b.vx * 0.9; b.ownerTeam = wl.team; audio.play('just'); addSparks(b.x, b.y, 14, '#7dd3fc', 200);
+      }
+      if (wl.t <= 0) game.walls.splice(wi, 1);
+    }
+    for (var pri = game.projs.length - 1; pri >= 0; pri--) {
+      var pr = game.projs[pri]; pr.age += dt;
+      pr.trail.push({ x: pr.x, y: pr.y });
+      if (pr.trail.length > 9) pr.trail.shift();
+
+      if (pr.kind === 'homing') {
+        var ht = findBestTarget({ team: pr.team, x: pr.x, y: pr.y });
+        if (ht) {
+          var hdx = ht.x - pr.x, hdy = ht.y - pr.y, hl = Math.hypot(hdx, hdy) || 1, sp = Math.hypot(pr.vx, pr.vy) || 480;
+          pr.vx += (hdx / hl * sp - pr.vx) * Math.min(1, dt * 6);
+          pr.vy += (hdy / hl * sp - pr.vy) * Math.min(1, dt * 6);
+        }
+      } else if (pr.kind === 'sine') {
+        pr.vy += Math.cos(pr.age * 16) * 950 * dt;
+      } else if (pr.kind === 'boomerang' && !pr.returned && pr.age > 0.75) {
+        pr.returned = true; pr.vx = -pr.vx; pr.vy = -pr.vy; pr.hitIds = {};
+      }
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+
+      for (var wj = 0; wj < game.walls.length; wj++) {
+        var w2 = game.walls[wj];
+        if (pr.team !== w2.team && Math.abs(pr.x - w2.x) < 18 && Math.abs(pr.y - w2.y) < w2.h / 2) {
+          pr.vx = -pr.vx; pr.team = w2.team; pr.hitIds = {}; audio.play('just'); addSparks(pr.x, pr.y, 12, '#7dd3fc', 180);
+        }
+      }
+      if (pr.x < 14 || pr.x > CT.w - 14) {
+        if (pr.bounces > 0) { pr.vx = -pr.vx; pr.x = clamp(pr.x, 14, CT.w - 14); pr.bounces--; pr.hitIds = {}; addRing(pr.x, pr.y, 50, pr.col, 3); }
+        else { game.projs.splice(pri, 1); continue; }
+      }
+      if (pr.y < CT.top - 16 || pr.y > CT.bottom + 16) {
+        if (pr.bounces > 0) { pr.vy = -pr.vy; pr.y = clamp(pr.y, CT.top - 16, CT.bottom + 16); pr.bounces--; pr.hitIds = {}; addRing(pr.x, pr.y, 50, pr.col, 3); }
+        else { game.projs.splice(pri, 1); continue; }
+      }
+      var remPr = pr.age >= pr.maxAge;
+      for (var ti = 0; ti < game.players.length && !remPr; ti++) {
+        var tp = game.players[ti];
+        if (tp.team !== pr.team && tp.zone === 'infield' && !pr.hitIds[tp.id] && dist(pr.x, pr.y, tp.x, tp.y) < pr.r + 22) {
+          pr.hitIds[tp.id] = true;
+          if (pr.slow > 0) tp.slowT = Math.max(tp.slowT, pr.slow);
+          if (pr.stun > 0) { tp.stunT = Math.max(tp.stunT, pr.stun); addPop(tp.x, tp.y - 58, '💫 기절!', '#fde047', 15); }
+          applyDamage(tp, pr.dmg, pr.guardBreak);
+          if (pr.kind === 'brand' && pr.chains > 0) {
+            pr.chains--;
+            addRing(tp.x, tp.y, 70, '#f97316', 4);
+            var nt = null, nbd = 1e9;
+            for (var k = 0; k < game.players.length; k++) {
+              var cp3 = game.players[k];
+              if (cp3.team === tp.team && cp3.zone === 'infield' && cp3.id !== tp.id) {
+                var cd = dist(tp.x, tp.y, cp3.x, cp3.y); if (cd < nbd) { nbd = cd; nt = cp3; }
+              }
+            }
+            if (nt) {
+              var cdx = nt.x - pr.x, cdy = nt.y - pr.y, cl2 = Math.hypot(cdx, cdy) || 1;
+              pr.vx = cdx / cl2 * 540; pr.vy = cdy / cl2 * 540; pr.hitIds = {}; pr.hitIds[tp.id] = true;
+            } else remPr = true;
+          } else if (!pr.pierce && pr.bounces <= 0) remPr = true;
+        }
+      }
+      if (remPr) game.projs.splice(pri, 1);
+    }
+    for (var zi = game.zones.length - 1; zi >= 0; zi--) {
+      var zn = game.zones[zi]; zn.t -= dt;
+      if (zn.kind === 'rain') {
+        zn.tickT -= dt;
+        if (zn.tickT <= 0) {
+          zn.tickT = 0.45;
+          game.players.forEach(function (zp) {
+            if (zp.team !== zn.team && zp.zone === 'infield' && dist(zn.x, zn.y, zp.x, zp.y) <= zn.r) {
+              if (zn.slow) zp.slowT = Math.max(zp.slowT, zn.slow);
+              applyDamage(zp, zn.dmg, false);
+            }
+          });
+        }
+        if (zn.t <= 0) game.zones.splice(zi, 1);
+      } else if (zn.t <= 0) {
+        game.shake = Math.max(game.shake, 13);
+        audio.play(zn.kind === 'paw' ? 'paw' : 'crit');
+        addRing(zn.x, zn.y, zn.r * 1.25, zn.col, 6);
+        addSparks(zn.x, zn.y, 26, zn.col, 260);
+        game.players.forEach(function (zp2) {
+          if (zp2.team !== zn.team && zp2.zone === 'infield' && dist(zn.x, zn.y, zp2.x, zp2.y) <= zn.r) {
+            zp2.vx = (zp2.x >= zn.x ? 1 : -1) * 200;
+            applyDamage(zp2, zn.dmg, true);
+          }
+        });
+        game.zones.splice(zi, 1);
+      }
+    }
+    for (var smi = game.summons.length - 1; smi >= 0; smi--) {
+      var sm = game.summons[smi]; sm.t -= dt;
+      if (sm.kind === 'pig') {
+        sm.x += sm.vx * dt;
+        if (Math.random() < 0.4) addSparks(sm.x, sm.y + 10, 2, '#f9a8d4', 80);
+        game.players.forEach(function (sp2) {
+          if (sp2.team !== sm.team && sp2.zone === 'infield' && !sm.hitIds[sp2.id] && dist(sm.x, sm.y, sp2.x, sp2.y) < sm.r + 22) {
+            sm.hitIds[sp2.id] = true; sp2.vx = (sm.vx > 0 ? 1 : -1) * 260; applyDamage(sp2, sm.dmg, true);
+          }
+        });
+      } else if (sm.kind === 'bro') {
+        if (sm.hitCd > 0) sm.hitCd -= dt;
+        var bt = findBestTarget({ team: sm.team, x: sm.x, y: sm.y });
+        if (bt) {
+          var bdx = bt.x - sm.x, bdy = bt.y - sm.y, bl = Math.hypot(bdx, bdy) || 1;
+          sm.x += bdx / bl * 210 * dt; sm.y += bdy / bl * 210 * dt;
+          if (bl < 32 && sm.hitCd <= 0) { sm.hitCd = 0.72; applyDamage(bt, sm.dmg, false); }
+        }
+      }
+      if (sm.t <= 0 || sm.x < -50 || sm.x > CT.w + 50) game.summons.splice(smi, 1);
+    }
+
+    for (var rIdx = game.rings.length - 1; rIdx >= 0; rIdx--) {
+      var rg = game.rings[rIdx]; rg.t -= rawDt;
+      rg.r = rg.maxR * (1 - rg.t / rg.maxT);
+      if (rg.t <= 0) game.rings.splice(rIdx, 1);
+    }
+    for (var sIdx = game.sparks.length - 1; sIdx >= 0; sIdx--) {
+      var sk = game.sparks[sIdx]; sk.x += sk.vx * rawDt; sk.y += sk.vy * rawDt; sk.t -= rawDt;
+      if (sk.t <= 0) game.sparks.splice(sIdx, 1);
+    }
+    for (var pIdx = game.pops.length - 1; pIdx >= 0; pIdx--) {
+      var pp = game.pops[pIdx]; pp.y -= 28 * rawDt; pp.t -= rawDt;
+      if (pp.t <= 0) game.pops.splice(pIdx, 1);
+    }
+    updateHud();
+  }
+
+  /* ==================== 13. RENDERERS ==================== */
+  var openT = 0;
+  function renderOpening(dt) {
+    openT += dt;
+    var cv = document.getElementById('openCv'), ctx = cv.getContext('2d');
+    var g = ctx.createLinearGradient(0, 0, 0, 470);
+    g.addColorStop(0, '#1e3a8a'); g.addColorStop(0.5, '#f97316'); g.addColorStop(1, '#fde047');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 920, 470);
+
+    ctx.save(); ctx.translate(460, 195); ctx.rotate(openT * 0.28);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    for (var i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-28, -560); ctx.lineTo(28, -560); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.58)';
+    for (var c = 0; c < 5; c++) {
+      var cx = ((c * 230 - openT * 42) % 1100 + 1100) % 1100 - 90;
+      ctx.beginPath(); ctx.ellipse(cx, 66 + (c % 2) * 28, 56, 18, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = '#d97706'; ctx.fillRect(0, 322, 920, 148);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
+    for (var f = 0; f < 10; f++) {
+      var fx = ((f * 110 - openT * 190) % 1100 + 1100) % 1100 - 90;
+      ctx.beginPath(); ctx.moveTo(fx, 322); ctx.lineTo(fx - 70, 470); ctx.stroke();
+    }
+
+    // Showcase Peter Rabbit(신지윤), Mandu(안민준), Cast(신예서), Cat(쫑이)!
+    var runIds = [14, 15, 13, 23];
+    for (var r = 0; r < runIds.length; r++) {
+      var rx = 140 + r * 195 + Math.sin(openT * 2.5 + r) * 18;
+      var ry = 352 - Math.abs(Math.sin(openT * 5 + r)) * 18;
+      drawChibi(ctx, rx, ry, 2.05, ROSTER[runIds[r]], COLORS[r % COLORS.length].main, { facing: 1, walk: openT * 2.2 + r });
+    }
+    var bx = ((openT * 440) % 1020) - 50;
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(bx, 310 + Math.sin(openT * 10) * 14, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.stroke();
+
+    ctx.save(); ctx.translate(460, 158);
+    ctx.font = '900 76px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#0f172a'; ctx.fillText('피구왕 빛나', 6, 8);
+    ctx.lineWidth = 15; ctx.strokeStyle = '#1d4ed8'; ctx.strokeText('피구왕 빛나', 0, 0);
+    var lg = ctx.createLinearGradient(0, -40, 0, 40);
+    lg.addColorStop(0, '#fef08a'); lg.addColorStop(0.55, '#facc15'); lg.addColorStop(1, '#ea580c');
+    ctx.fillStyle = lg; ctx.fillText('피구왕 빛나', 0, 0);
+    ctx.restore();
+  }
+
+  function renderMatch() {
+    var cv = document.getElementById('gameCv'), ctx = cv.getContext('2d');
+    ctx.save();
+
+    if (game.cutin.active) {
+      var caster = byId(game.cutin.pId);
+      if (caster) {
+        var prog = 1 - game.cutin.t / game.cutin.dur;
+        var zoom = 1 + Math.sin(Math.min(1, prog * 2.5) * Math.PI * 0.5) * 0.65;
+        ctx.translate(460, 235);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-clamp(caster.x, 260, 660), -clamp(caster.y, 175, 325));
+      }
+    } else if (game.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
+    }
+
+    // Stands & Court
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 920, 105);
+    for (var s = 0; s < 28; s++) {
+      var sx = 24 + s * 32, sy = 76 + Math.sin(game.matchT * 6 + s) * 3;
+      ctx.fillStyle = s % 3 === 0 ? '#38bdf8' : (s % 3 === 1 ? '#fde047' : '#fb7185');
+      ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#b45309'; ctx.fillRect(0, 105, 920, 365);
+    ctx.fillStyle = '#d97706'; ctx.fillRect(CT.left, CT.top, CT.right - CT.left, CT.bottom - CT.top);
+    ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 4;
+    ctx.strokeRect(CT.left, CT.top, CT.right - CT.left, CT.bottom - CT.top);
+    ctx.beginPath(); ctx.moveTo(CT.mid, CT.top); ctx.lineTo(CT.mid, CT.bottom); ctx.stroke();
+    ctx.beginPath(); ctx.arc(CT.mid, 272, 42, 0, Math.PI * 2); ctx.stroke();
+
+    // Aim Arrow
+    var cp = byId(game.ctrlId);
+    if (cp && input.aimActive && !input.aimCancel) {
+      ctx.save();
+      ctx.strokeStyle = input.aimUlt ? 'rgba(250,204,21,0.9)' : 'rgba(251,113,133,0.82)';
+      ctx.lineWidth = 11; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cp.x, cp.y); ctx.lineTo(cp.x + input.aimX * 150, cp.y + input.aimY * 150); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Zones & Walls
+    game.zones.forEach(function (dz) {
+      ctx.save();
+      ctx.fillStyle = dz.kind === 'rain' ? 'rgba(56,189,248,0.28)' : 'rgba(251,113,133,0.26)';
+      ctx.strokeStyle = dz.col; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(dz.x, dz.y, dz.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (dz.kind === 'ufo') {
+        var uy = 44;
+        ctx.fillStyle = 'rgba(74,222,128,0.25)';
+        ctx.beginPath(); ctx.moveTo(dz.x - 16, uy + 10); ctx.lineTo(dz.x - dz.r * 0.7, dz.y); ctx.lineTo(dz.x + dz.r * 0.7, dz.y); ctx.lineTo(dz.x + 16, uy + 10); ctx.fill();
+        ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.ellipse(dz.x, uy, 36, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(dz.x, uy - 5, 14, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(dz.x, uy - 8, 6, 0, Math.PI * 2); ctx.fill();
+      } else if (dz.kind === 'paw') {
+        var py = dz.y - Math.max(0, dz.t) * 260;
+        ctx.fillStyle = '#f472b6'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(dz.x, py, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fbcfe8';
+        ctx.beginPath(); ctx.arc(dz.x - 22, py - 24, 11, 0, Math.PI * 2); ctx.arc(dz.x, py - 32, 12, 0, Math.PI * 2); ctx.arc(dz.x + 22, py - 24, 11, 0, Math.PI * 2); ctx.fill();
+      } else if (dz.kind === 'baduk') {
+        var by = dz.y - Math.max(0, dz.t) * 280;
+        ctx.fillStyle = dz.col; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(dz.x, by, 24, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (dz.kind === 'mandu') {
+        var my = dz.y - Math.max(0, dz.t) * 260;
+        ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(dz.x, my, 28, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    });
+    game.walls.forEach(function (dw) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(125,211,252,0.78)'; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 3.5;
+      rRect(ctx, dw.x - 10, dw.y - dw.h / 2, 20, dw.h, 10); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
+
+    if (game.switchRing) {
+      ctx.strokeStyle = game.switchRing.col; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(game.switchRing.x, game.switchRing.y, game.switchRing.r, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Players (1.42x)
+    var sorted = game.players.slice().sort(function (a, c) { return a.y - c.y; });
+    sorted.forEach(function (p) {
+      if (p.id === game.ctrlId) {
+        ctx.strokeStyle = p.zone === 'infield' ? '#38bdf8' : '#facc15'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 24, 24, 9, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (p.team === 'right' && game.enrageLv > 0) {
+        ctx.fillStyle = 'rgba(239,68,68,0.38)';
+        ctx.beginPath(); ctx.arc(p.x, p.y - p.z, 32, 0, Math.PI * 2); ctx.fill();
+      }
+      var sc = p.hulkT > 0 ? 1.85 : 1.42;
+      drawChibi(ctx, p.x, p.y - p.z, sc, p.ch, p.hulkT > 0 ? '#16a34a' : p.col, {
+        facing: p.facing, walk: p.walk, strained: p.stunT > 0, hulk: p.hulkT > 0, samguk: p.samgukT > 0
+      });
+      if (p.zone === 'infield') {
+        ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(p.x - 22, p.y - p.z - 46, 44, 6);
+        ctx.fillStyle = p.hp > 40 ? '#4ade80' : '#ef4444'; ctx.fillRect(p.x - 22, p.y - p.z - 46, 44 * (p.hp / 100), 6);
+      }
+      if (p.id === game.ctrlId) {
+        ctx.fillStyle = '#fde047'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('▼ 나', p.x, p.y - p.z - 53 - Math.sin(game.matchT * 10) * 3);
+      }
+      if (p.teleT > 0) {
+        ctx.fillStyle = 'rgba(220,38,38,0.94)'; rRect(ctx, p.x - 58, p.y - p.z - 74, 116, 20, 6); ctx.fill();
+        ctx.fillStyle = '#fde047'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('⚠ ' + p.teleName, p.x, p.y - p.z - 60);
+      }
+    });
+
+    // Summons
+    game.summons.forEach(function (sm) {
+      if (sm.kind === 'pig') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(244,114,182,0.35)'; ctx.beginPath(); ctx.ellipse(sm.x, sm.y, 40, 28, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f472b6'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(sm.x, sm.y, 30, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fbcfe8'; ctx.beginPath(); ctx.ellipse(sm.x + (sm.vx > 0 ? 22 : -22), sm.y + 2, 8, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else {
+        var broCh = { hair: '#1e293b', style: 'short', acc: 'tball', outfit: 'team', face: 'grin' };
+        drawChibi(ctx, sm.x, sm.y, 1.0, broCh, '#f59e0b', { facing: 1, walk: game.matchT * 3 });
+        ctx.fillStyle = '#fde047'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('남동생!', sm.x, sm.y - 32);
+      }
+    });
+
+    // Flashy Projectiles & Rings
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    game.projs.forEach(function (pr) {
+      if (pr.trail.length > 1) {
+        ctx.strokeStyle = pr.col; ctx.lineWidth = pr.r * 1.1; ctx.globalAlpha = 0.45; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(pr.trail[0].x, pr.trail[0].y);
+        for (var ti = 1; ti < pr.trail.length; ti++) ctx.lineTo(pr.trail[ti].x, pr.trail[ti].y);
+        ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      if (pr.kind === 'beam') {
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 24; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(pr.x - pr.vx * 0.08, pr.y - pr.vy * 0.08); ctx.lineTo(pr.x, pr.y); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 10; ctx.stroke();
+      } else {
+        ctx.fillStyle = pr.col; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 1.35, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 0.65, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    game.rings.forEach(function (rg) {
+      ctx.globalAlpha = Math.max(0, rg.t / rg.maxT);
+      ctx.strokeStyle = rg.col; ctx.lineWidth = rg.lw;
+      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke();
+    });
+    game.sparks.forEach(function (sk) {
+      ctx.globalAlpha = Math.min(1, sk.t * 3);
+      ctx.fillStyle = sk.col; ctx.beginPath(); ctx.arc(sk.x, sk.y, sk.sz, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+
+    // Ball + High-Lob Cyan Trail + OOB + Jumpball Ring
+    var b = game.ball;
+    if (b) {
+      if (b.state === 'pass' && b.passTrail && b.passTrail.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 8; ctx.globalAlpha = 0.65; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(b.passTrail[0].x, b.passTrail[0].y);
+        for (var pt = 1; pt < b.passTrail.length; pt++) ctx.lineTo(b.passTrail[pt].x, b.passTrail[pt].y);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 9, 12, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(b.x, b.y - b.z, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.stroke();
+      if (b.oobT > 0) {
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(b.x, b.y - b.z - 24, 13, -Math.PI / 2, -Math.PI / 2 + (1 - b.oobT / 3) * Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(String(Math.ceil(3 - b.oobT)), b.x, b.y - b.z - 20);
+      }
+      if (game.phase === 'jumpball') {
+        var diff = Math.abs(game.jb.t - game.jb.apex);
+        var ringR = Math.max(18, 65 - (game.jb.t / game.jb.apex) * 45);
+        ctx.strokeStyle = diff < 0.16 ? '#4ade80' : '#facc15'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(b.x, b.y - b.z, ringR, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('초록 링에 맞춰 점프!', CT.mid, 112);
+      }
+    }
+
+    game.pops.forEach(function (pp) {
+      ctx.font = '900 ' + pp.sz + 'px sans-serif'; ctx.textAlign = 'center';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5; ctx.strokeText(pp.txt, pp.x, pp.y);
+      ctx.fillStyle = pp.col; ctx.fillText(pp.txt, pp.x, pp.y);
+    });
+    ctx.restore();
+
+    // SCREEN-SPACE OVERLAYS (Cut-In Banner & 90s Flame Enrage)
+    if (game.cutin.active && game.cutin.ch) {
+      var ci = game.cutin;
+      ctx.save();
+      ctx.fillStyle = 'rgba(2,6,23,0.42)'; ctx.fillRect(0, 0, 920, 470);
+      ctx.beginPath(); ctx.moveTo(0, 150); ctx.lineTo(920, 115); ctx.lineTo(920, 275); ctx.lineTo(0, 310); ctx.closePath();
+      var cg = ctx.createLinearGradient(0, 115, 920, 310);
+      cg.addColorStop(0, '#0f172a'); cg.addColorStop(0.5, ci.col); cg.addColorStop(1, '#0f172a');
+      ctx.fillStyle = cg; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
+      for (var sl = 0; sl < 12; sl++) {
+        var sy2 = 140 + sl * 13;
+        ctx.beginPath(); ctx.moveTo(0, sy2); ctx.lineTo(920, sy2 - 30); ctx.stroke();
+      }
+      var px = ci.team === 'left' ? 185 : 735;
+      drawChibi(ctx, px, 240, 3.6, ci.ch, ci.team === 'left' ? COLORS[state.colIdx].main : game.stage.col, { facing: ci.team === 'left' ? 1 : -1 });
+      ctx.font = '900 42px sans-serif'; ctx.textAlign = 'center';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 8;
+      var titleTxt = '⚡ ' + ci.ch.name + ' · ' + ci.ch.skill + '!!';
+      ctx.strokeText(titleTxt, 480, 224);
+      ctx.fillStyle = '#fef08a'; ctx.fillText(titleTxt, 480, 224);
+      ctx.restore();
+    }
+
+    if (game.enrageBannerT > 0) {
+      var bg = ctx.createLinearGradient(0, 175, 0, 295);
+      bg.addColorStop(0, 'rgba(220,38,38,0.92)'); bg.addColorStop(0.5, 'rgba(249,115,22,0.95)'); bg.addColorStop(1, 'rgba(153,27,27,0.92)');
+      ctx.fillStyle = bg; ctx.fillRect(0, 185, 920, 96);
+      ctx.fillStyle = '#fef08a'; ctx.font = '900 36px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🔥 상대가 강해졌습니다 🔥', 460, 245);
+    }
+  }
+
+  /* ==================== 14. CONTROLS & INIT ==================== */
+  function bindStick(elId, knobId, isUlt) {
+    var el = document.getElementById(elId), knob = knobId ? document.getElementById(knobId) : null;
+    var pid = null, sx = 0, sy = 0;
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (!game.on) return;
+      var cp = byId(game.ctrlId); if (!cp) return;
+      var hasB = game.ball && game.ball.state === 'held' && game.ball.holderId === cp.id;
+      if (isUlt) {
+        if (cp.ult < 100) return;
+        if (!hasB) { audio.play('deny'); showToast('🏐 공을 잡아야 스킬을 쓸 수 있습니다!'); return; }
+      }
+      pid = e.pointerId; el.setPointerCapture(pid);
+      var r = el.getBoundingClientRect(); sx = r.left + r.width / 2; sy = r.top + r.height / 2;
+      input.aimActive = true; input.aimUlt = isUlt; input.aimX = cp.facing; input.aimY = 0; input.aimCancel = false;
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== pid) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy, d = Math.hypot(dx, dy);
+      if (knob) { var cd = Math.min(d, 28); knob.style.transform = 'translate(' + (d ? dx / d * cd : 0) + 'px,' + (d ? dy / d * cd : 0) + 'px)'; }
+      if (d > 14) { input.aimX = dx / d; input.aimY = dy / d; input.aimCancel = false; }
+      else { input.aimCancel = d > 4 && d <= 14; }
+    });
+    function end(e) {
+      if (e.pointerId !== pid) return;
+      pid = null; if (knob) knob.style.transform = '';
+      var cp = byId(game.ctrlId);
+      if (cp && !input.aimCancel) {
+        var hasB = game.ball && game.ball.state === 'held' && game.ball.holderId === cp.id;
+        if (isUlt) { triggerUltCutIn(cp, input.aimX, input.aimY); }
+        else if (hasB) throwBall(cp, input.aimX, input.aimY, false);
+        else doCatch(cp);
+      }
+      input.aimActive = false;
+    }
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  }
+
+  function init() {
+    fitStage();
+    window.addEventListener('resize', fitStage);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
+
+    if (state.unlocked > 1) document.getElementById('btnContinue').style.display = 'inline-flex';
+    document.getElementById('btnStart').onclick = function () { audio.init(); audio.startBgm('open'); showScreen('captainScene'); };
+    document.getElementById('btnContinue').onclick = function () { audio.init(); audio.startBgm('open'); showScreen('stageScene'); };
+    document.getElementById('btnBgmOpen').onclick = function () { audio.init(); audio.toggleMute(); };
+    document.getElementById('btnBgmGame').onclick = function () { audio.init(); audio.toggleMute(); };
+    document.getElementById('btnCapConfirm').onclick = function () { audio.play('beep'); showScreen('customScene'); };
+    document.getElementById('btnCustBack').onclick = function () { showScreen('captainScene'); };
+    document.getElementById('btnCustGo').onclick = function () { audio.play('beep'); showScreen('stageScene'); };
+    document.getElementById('btnStageCust').onclick = function () { showScreen('customScene'); };
+    document.getElementById('btnUnlockAll').onclick = function () { state.unlocked = 20; saveSet('bn_unl', 20); audio.play('just'); renderStageGrid(); };
+    document.getElementById('btnStorySkip').onclick = function () { if (story.timer) clearInterval(story.timer); openTeamSelect(); };
+    document.getElementById('storyBox').onclick = advanceStory;
+    document.getElementById('btnStoryNext').onclick = function (e) { e.stopPropagation(); advanceStory(); };
+    document.getElementById('btnTeamAuto').onclick = function () { openTeamSelect(); audio.play('beep'); };
+    document.getElementById('btnTeamStart').onclick = function () { if (state.selectedIds.length === STAGES[state.curStage - 1].size) startMatch(); };
+    document.getElementById('btnQuit').onclick = function () { game.on = false; showScreen('stageScene'); };
+    document.getElementById('btnResNext').onclick = function () { state.curStage++; startStory(STAGES[state.curStage - 1]); };
+    document.getElementById('btnResRetry').onclick = function () { startMatch(); };
+    document.getElementById('btnResMenu').onclick = function () { showScreen('stageScene'); };
+
+    var joy = document.getElementById('joyBase'), jKnob = document.getElementById('joyKnob'), jPid = null;
+    joy.addEventListener('pointerdown', function (e) { e.preventDefault(); jPid = e.pointerId; joy.setPointerCapture(jPid); });
+    joy.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== jPid) return;
+      var r = joy.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      var d = Math.hypot(dx, dy), max = 42, cd = Math.min(d, max);
+      input.joyX = d ? dx / d * (cd / max) : 0; input.joyY = d ? dy / d * (cd / max) : 0;
+      jKnob.style.transform = 'translate(' + (d ? dx / d * cd : 0) + 'px,' + (d ? dy / d * cd : 0) + 'px)';
+    });
+    function jEnd(e) { if (e.pointerId !== jPid) return; jPid = null; input.joyX = 0; input.joyY = 0; jKnob.style.transform = ''; }
+    joy.addEventListener('pointerup', jEnd); joy.addEventListener('pointercancel', jEnd);
+
+    bindStick('stickMain', 'mainKnob', false);
+    bindStick('stickUlt', null, true);
+
+    document.getElementById('btnJump').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); var cp = byId(game.ctrlId); if (cp) doJump(cp); });
+    document.getElementById('btnPass').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); var cp = byId(game.ctrlId); if (cp) doPass(cp, true); });
+    document.getElementById('btnSwitch').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); switchPlayer(true); });
+
+    window.addEventListener('keydown', function (e) {
+      input.keys[e.code] = true;
+      if (!game.on) return;
+      var cp = byId(game.ctrlId); if (!cp) return;
+      if (e.code === 'Space') { e.preventDefault(); doJump(cp); }
+      else if (e.code === 'KeyZ' || e.code === 'KeyJ') {
+        if (game.ball && game.ball.state === 'held' && game.ball.holderId === cp.id) throwBall(cp); else doCatch(cp);
+      } else if (e.code === 'KeyX' || e.code === 'KeyK' || e.code === 'KeyQ') {
+        triggerUltCutIn(cp, cp.facing, 0);
+      } else if (e.code === 'KeyC' || e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        e.preventDefault(); doPass(cp, true);
+      } else if (e.code === 'Tab' || e.code === 'KeyE') { e.preventDefault(); switchPlayer(true); }
+    });
+    window.addEventListener('keyup', function (e) { input.keys[e.code] = false; });
+
+    var last = performance.now();
+    function loop(now) {
+      var dt = Math.min(0.05, (now - last) / 1000); last = now;
+      try {
+        if (state.screen === 'openingScene') renderOpening(dt);
+        else if (state.screen === 'matchScene') { updateGame(dt); renderMatch(); }
+      } catch (err) {
+        var el = document.getElementById('errBanner');
+        if (el) { el.textContent = '⚠ ' + err.message; el.style.display = 'block'; }
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
